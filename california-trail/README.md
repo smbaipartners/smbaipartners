@@ -14,4 +14,6 @@ A single-player browser game in the spirit of The Oregon Trail. No build step an
 
 Saves live in `localStorage`, plus a private cloud copy when it runs as a claude.ai artifact.
 
+Water: `WATER` and `LAND` in `data.js` set quality, sickness, how often the road passes water, and fuel. `sourceAt()`, `fillKegs()` and `day()` in `core.js` apply them.
+
 **Common changes.** Difficulty: `PACE`, `RATION` and `day()` in `core.js`, `AILS` in `data.js`. Rifle feel: `sway`, `relTime`, `drop` and `drift` in `hunt.js`. New event: add an entry to `EVENTS`. New trail: add an entry to `TRAILS`; stops are linked by `next`.

@@ -32,6 +32,7 @@ const EVENTS = [
   {t:'Push on and hope',...check(.4,()=>{S.oxHp=clamp(S.oxHp+8);return 'Around the next bend there is a meadow nobody found.'},()=>{S.oxHp=clamp(S.oxHp-14);return 'There is no better grass. There is no grass.'})}]}}},
 { id:'overload', w:9, on:()=>wagoned()&&weight()>2100, make(){ return { title:'Too much wagon', text:'The road is lined with what people thought they could not live without: anvils, stoves, a feather bed, a crate of law books. Your oxen are looking at you.', choices:[
   {t:'Dump 300 lb',do(){let n=300;for(const k of ['food','ammo']){const g=GOODS[k].lb,q=Math.min(S[k]-(k==='food'?200:60),n/g);if(q>0){S[k]-=Math.round(q);n-=q*g}}S.oxHp=clamp(S.oxHp+10);return 'The wagon rises on its springs. You feel lighter, and poorer.'}},
+  ...(S.water>30?[{t:'Pour out half the water',sub:'Water is 8 lb a gallon',do(){const n=Math.round(S.water/2);S.water-=n;S.fill=0;return `${n} gallons go into the dust, and ${Math.round(n*8.34)} lb with them. The oxen watch you do it.`}}]:[]),
   {t:'Pull it all',do(){S.oxHp=clamp(S.oxHp-13);S.wagon=clamp(S.wagon-8);return 'They pull it. You can see what it costs them.'}}]}}},
 
 /* ---- shooting matters here ---- */
@@ -58,7 +59,7 @@ const EVENTS = [
   {t:'Save the powder',do(){mood(-2,v);return 'Another day. The cups go back in the box.'}}]}}},
 
 /* ---- people ---- */
-{ id:'fever', w:6, on:()=>well().length>1, make(){const v=pick(well());return { title:'A bad cup of water', text:`${v.name} drank from a slough and is folded up in the wagon bed, gray in the face.`, choices:[
+{ id:'fever', w:6, on:()=>well().length>1&&!S.boil&&S.src!=='clear', make(){const v=pick(well());return { title:'A bad cup of water', text:`${v.name} drank from a slough and is folded up in the wagon bed, gray in the face.`, choices:[
   {t:'Give a dose of medicine',need:S.meds>0,do(){S.meds--;if(roll(has('medic')?1:.75))return 'Laudanum, tea, and a night without moving. The color comes back.';sicken(v,'dysentery');return 'The medicine does not stay down. It is dysentery.'}},
   {t:'Rest a day and boil everything',...check(.66,()=>{late(1);return 'It passes. You make a rule about sloughs.'},()=>{late(1);sicken(v,'dysentery');return 'It does not pass. It is dysentery.'})},
   {t:'Keep moving',...check(.38,()=>'By evening it was only a cramp after all.',()=>{sicken(v,S.leg?.cholera?'cholera':'dysentery');return `By evening ${spare(v)} cannot sit up.`})}]}}},
@@ -104,10 +105,10 @@ const EVENTS = [
   {t:'Unhitch and get everyone under',...check(.8,()=>'You sit under the wagon and watch the ground go white and jump.',()=>{S.wagon=clamp(S.wagon-12);lose('food',10,50);return 'The cover is torn to ribbons and the flour gets wet.'})},
   {t:'Hold the team by the heads',do(){const v=lead();hurt(v,14,'hail');S.oxHp=clamp(S.oxHp+4);return `They stay. ${spare(v)} is bruised like a dropped peach.`}}]}}},
 { id:'spring', w:6, on:()=>isDry()||bio('sonora','alkali'), make(){return { title:'Green, far off', text:'A thread of green against the hills, a mile or two from the road. It could be a spring. It could be greasewood.', choices:[
-  {t:'Go and look',...check(has('scout')?.82:.48,()=>{S.water=waterCap();S.oxHp=clamp(S.oxHp+10);mood(8);return 'Water, sweet and cold, no bigger than a washtub. You fill everything, and the hats.'},()=>{S.water*=.75;tire(8);return 'Greasewood. You walk back without talking.'})},
+  {t:'Go and look',...check(has('water')?.85:.48,()=>{S.water=waterCap();S.wq='clear';S.oxHp=clamp(S.oxHp+10);mood(8);return 'Water, sweet and cold, no bigger than a washtub. You fill everything, and the hats.'},()=>{S.water*=.75;tire(8);return 'Greasewood. You walk back without talking.'})},
   {t:'Keep to the road',do(){return 'You watch it slide past and wonder about it all day.'}}]}}},
 { id:'badwater', w:8, on:()=>bio('alkali','basin')&&wagoned(), make(){return { title:'Milky water', text:'A pool with a white crust around the edge and two dead mules beside it. The oxen have smelled it and are pulling hard.', choices:[
-  {t:'Fight them past it',do(){tire(9);return 'It takes everyone on the ropes, but none of them drinks.'}},
+  {t:'Fight them past it',do(){tire(has('water')?4:9);return 'It takes everyone on the ropes, but none of them drinks.'}},
   {t:'Let them have a little',...check(.3,()=>{S.oxHp=clamp(S.oxHp+6);return 'It is only brackish. They are better for it.'},()=>{if(S.oxen>0)S.oxen--;S.oxHp=clamp(S.oxHp-15);return 'Alkali. One is dead inside the hour, and the rest are sick.'})}]}}},
 { id:'nightroad', w:8, on:()=>bio('alkali'), make(){return { title:'The road is made of things', text:'You could cross this desert without a map. You would only have to follow the dead oxen, the burst barrels and the wagons, standing as if their owners had just stepped away.', choices:[
   {t:'Search the wagons',sub:'Costs some water',do(){S.water=Math.max(0,S.water-12);const k=pick(['parts','clothes','meds','ammo']),n=k==='ammo'?30:1;S[k]+=n;mood(-3);return `You find ${k==='ammo'?'30 rifle balls':'one of '+GOODS[k].name.toLowerCase()}, and a child's shoe, which you put back.`}},
@@ -119,7 +120,7 @@ const EVENTS = [
   {t:'Break trail through it',do(){tire(22);alive().forEach(p=>hurt(p,rnd(3,10)*(gear('bearcoat')?.5:1),'cold'));S.oxHp=clamp(S.oxHp-14);if(S.leg)S.leg.done=Math.min(S.leg.miles-1,S.leg.done+6);return 'You take turns in front, ten minutes each. You make six miles. It feels like sixty.'}},
   {t:'Dig in and wait it out',sub:'Costs 2 days',do(){late(2);return S.clothes>=alive().length?'You burn half a pine tree and tell every story you know.':'There are not enough coats. You take turns with them.'}}]}}},
 { id:'dust', w:8, on:()=>['dust','hot'].includes(S.weather), make(){return { title:'Dust', text:'It is in the bread. It is in the beds. You have not seen the front of your own team since breakfast.', choices:[
-  {t:'Wet cloths over every face',do(){S.water=Math.max(0,S.water-6);return 'It costs a little water. You all look like a gang of very tired bandits.'}},
+  {t:'Wet cloths over every face',do(){S.water=Math.max(0,S.water-4);return 'It costs a little water. You all look like a gang of very tired bandits.'}},
   {t:'Swing wide of the other trains',do(){tire(5);S.wagon=clamp(S.wagon-5);return 'Rougher ground, but air you can breathe.'}},
   {t:'Endure it',do(){alive().forEach(p=>{p.hy=clamp(p.hy-14);p.mo=clamp(p.mo-5)});const v=who();hurt(v,8,'dust fever');return `Everyone coughs brown for two days, ${spare(v)} worst of all.`}}]}}},
 { id:'berries', w:7, on:()=>bio('prairie','mountain','sierra','valley','high'), make(){return { title:'A thicket, heavy with fruit', text:'The bushes are bent over with something dark and ripe.', choices:[
