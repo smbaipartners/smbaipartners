@@ -147,6 +147,17 @@ const LEAVERS = {
   low:['has had enough. There is a party going back to the States in the morning.','says it quietly, after supper: this was your dream, and never theirs.'],
   work:['has been offered steady work here, with a roof.','has met some cousins from home, whose wagon has room.','has heard of an easier road, and wants to try it.'],
 };
+/* guidebooks. err: chance an entry is wrong; far: the same for desert and Humboldt country. legs: only covers legs ending here. at: sold only at these stops.
+   A guide with rosy:1 always errs on the cheerful side about dry stretches. */
+const GUIDES = [
+  { id:'ware', trail:'gold', name:'Ware\'s Emigrants\' Guide', price:4, err:.12, far:.5, desc:'The whole road. Written by a man who had not seen it yet' },
+  { id:'clayton', trail:'gold', name:'Clayton\'s Guide', price:18, err:0, far:0, legs:['chimney','laramie','irock','south','bridger','slc'], desc:'Every mile measured, but only from Fort Kearny to Salt Lake' },
+  { id:'waybill', trail:'gold', name:'A handwritten waybill', price:12, err:0, far:0, at:['bridger','slc','hall'], legs:['rocks','wells','ford','sink','ragtown','meadows','carson','cpass','tpass','hang','johnson','sutter'], desc:'Copied from somebody who came back. Fort Hall to the diggings' },
+  { id:'broadside', trail:'gila', name:'A printed broadside', price:4, err:.3, far:.5, desc:'The whole road on one sheet. Printed in a hurry' },
+  { id:'survey', trail:'gila', name:'An Army survey report', price:22, err:0, far:0, desc:'The whole road, by officers who measured it' },
+  { id:'hastings', trail:'hastings', name:'Hastings\' own guide', price:3, err:.6, far:1, rosy:1, desc:'The author recommends his cutoff warmly' },
+  { id:'trapper', trail:'hastings', name:'A trapper\'s map', price:25, err:0, far:0, desc:'The whole road, drawn on a hide. He advises against it' },
+];
 const AILS = {
   cholera:{name:'cholera',hp:19,st:18,days:4}, dysentery:{name:'dysentery',hp:9,st:10,days:7},
   fever:{name:'mountain fever',hp:8,st:10,days:7}, measles:{name:'measles',hp:6,st:8,days:9},
@@ -222,7 +233,7 @@ const TRAILS = [
     irock:{name:'Independence Rock',art:'dome',text:'A granite turtle on the Sweetwater. Reach it by the Fourth of July, they say, and you will beat the snow.',
       next:[{to:'south',miles:100,biome:'high'}]},
     south:{name:'South Pass',art:'pass',text:'You expected a gate in the mountains. It is a meadow. Only the water tells you: from here it runs to the Pacific.',
-      next:[{to:'hall',miles:215,biome:'high',label:'Sublette Cutoff',note:'Shorter by days, with 45 waterless miles',dry:45},
+      next:[{to:'hall',miles:215,biome:'high',label:'Sublette Cutoff',note:'Shorter by days, and dry',dry:45},
             {to:'bridger',miles:115,biome:'high',label:'Fort Bridger road',note:'Longer, watered, with a trading post'}]},
     bridger:{name:'Fort Bridger',art:'fort',shop:1.7,trade:'Shoshone',text:'Two log houses and a pen. Jim Bridger will sell you a rope and talk you out of buying it in the same breath.',
       next:[{to:'hall',miles:235,biome:'mountain',label:'Bear River to Fort Hall',note:'Good grass and fishing'},
@@ -238,8 +249,8 @@ const TRAILS = [
     ford:{name:'Gravelly Ford',wq:'muddy',art:'river',river:{ft:2.6,w:90},text:'The best crossing on the Humboldt. The water already tastes of the ground it runs through.',
       next:[{to:'sink',miles:220,biome:'basin'}]},
     sink:{name:'Humboldt Sink',wq:'alkali',art:'marsh',trade:'Northern Paiute',text:'The river simply stops. It spreads into a stinking marsh and goes into the ground. Ahead there are forty miles without water or grass. Cut hay here and fill every vessel.',
-      next:[{to:'ragtown',miles:40,biome:'alkali',label:'Carson route',note:'Forty Mile Desert, then a longer mountain road',dry:40},
-            {to:'meadows',miles:46,biome:'alkali',label:'Truckee route',note:'Forty Mile Desert, then a cruel, short pass',dry:46}]},
+      next:[{to:'ragtown',miles:40,biome:'alkali',label:'Carson route',note:'Forty Mile Desert, then a longer mountain road',dry:40,sure:1},
+            {to:'meadows',miles:46,biome:'alkali',label:'Truckee route',note:'Forty Mile Desert, then a cruel, short pass',dry:46,sure:1}]},
     ragtown:{name:'Ragtown',art:'springs',shop:3,text:'You smell the Carson River before you see it, and the oxen smell it first. Torn wagon covers and washing hang everywhere. A man sells flour for what he likes.',
       next:[{to:'carson',miles:80,biome:'basin',src:'clear'}]},
     carson:{name:'Mormon Station',art:'fort',shop:2.6,trade:'Washoe',text:'A roofless cabin at the foot of the Sierra. The mountains go straight up behind it like a shut door.',
@@ -270,7 +281,7 @@ const TRAILS = [
       next:[{to:'pima',miles:90,biome:'sonora',dry:70}]},
     pima:{name:'Pima Villages',art:'pueblo',shop:.9,trade:'Akimel O\'odham',text:'Miles of irrigated wheat, melons and cotton. The Akimel O\'odham have fed half the trains on this road, and they drive a fair bargain.',
       next:[{to:'yuma',miles:175,biome:'sonora',label:'Follow the Gila bend',note:'Long, hot, and always near water'},
-            {to:'yuma',miles:140,biome:'sonora',label:'Cut across the bend',note:'Saves 35 miles, with 60 of them dry',dry:60}]},
+            {to:'yuma',miles:140,biome:'sonora',label:'Cut across the bend',note:'Shorter, and dry',dry:60}]},
     yuma:{name:'Yuma Crossing',wq:'muddy',art:'river',river:{ft:8,w:400,ferry:12},trade:'Quechan',text:'The Colorado, wide and red. The Quechan hold the crossing, and have held it longer than anyone can count.',
       next:[{to:'vallecito',miles:110,biome:'alkali',dry:90}]},
     vallecito:{name:'Vallecito Spring',art:'springs',text:'Green grass in a bowl of stone. The spring smells of sulfur, and nobody has ever tasted anything better.',

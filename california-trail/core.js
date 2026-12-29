@@ -63,13 +63,13 @@ function newRun({trailId,personaId,companions,gearIds,dateIx=0,leaderName,kind='
     party:[mkPerson({name:leaderName||p.person,leader:true,role:p.name,trait:null,perks:[...p.perks],aim:p.aim,look:p.look,f:!!p.f}),...companions],
     food:0,meat:0,water:70,ammo:0,meds:0,clothes:0,parts:0,oxen:0,oxHp:100,wagon:100,cash:p.cash,pelts:[],
     pace:1,rations:1,night:false,gear:gearIds,ups:[],weather:'clear',temp:65,log:[],graves:[],recent:[],refugees:0,saved:0,
-    stats:{shots:0,hits:0,clean:0,long:0,fish:0,bigFish:0,meat:0},phase:'shop',crossed:false,huntDay:-9,fishDay:-9,matchAt:null,kind,era,learn:0,goods:kind==='family'&&!t.foot?300:0,widowDay:int(12,26)}; upgradeSave(S); if(personaId==='widow'&&!spouse())widowed();
+    stats:{shots:0,hits:0,clean:0,long:0,fish:0,bigFish:0,meat:0},phase:'shop',crossed:false,huntDay:-9,fishDay:-9,matchAt:null,guides:[],kind,era,learn:0,goods:kind==='family'&&!t.foot?300:0,widowDay:int(12,26)}; upgradeSave(S); if(personaId==='widow'&&!spouse())widowed();
   if(t.foot){ S.cash=Math.min(S.cash,260); S.meds=1; }
   if(gear('chest')) S.meds+=5;
   S.water=waterCap()*FILL[S.fill]; S.src=node().wq||'clear'; S.wq=S.src; S.grass=localGrass(); note(`Set out from ${node().name}.`); return S;
 }
 /* fields added since the first version, so older saves still load */
-function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[],grass:.6,hay:0,habit:1,herd:1,left:[],campDay:0,kind:'mixed',era:false,learn:100,goods:0}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; return s }
+function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[],grass:.6,hay:0,habit:1,herd:1,left:[],campDay:0,kind:'mixed',era:false,learn:100,goods:0,errs:{}}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; if(!s.guides)s.guides=s.day>0?GUIDES.filter(g=>g.trail===s.trail).map(g=>g.id):[]; return s }
 function note(t){ S.log.unshift({d:S.date,t}); if(S.log.length>80)S.log.pop() }
 
 /* ---------- people ---------- */
@@ -130,11 +130,13 @@ const canCutHay=()=>S.grass>=.45&&S.hay<4&&S.hayDay!==S.day&&S.oxen>0;
 function cutHay(){ S.hayDay=S.day; S.slow=.5; tire(7); S.hay=Math.min(4,S.hay+2); note('Cut hay for the road ahead.'); return 'You cut with knives and one good scythe, and tie it in blankets. Two days of feed, riding on top of the load.' }
 
 /* ---------- choosing a camp ---------- */
-function campOptions(){ const b=biomeId(), L=LAND[b], sure=has('scout'), wet=p=>Math.random()<p?(sourceAt({...S.leg,dry:0},S.leg.done,[0,rnd(),rnd()])||'clear'):null, far=Math.round(rnd(4,7)), off=Math.round(rnd(2,4)), trees=L.fuel>=1;
+function campOptions(){ const b=biomeId(), L=LAND[b], sure=has('scout'), book=!sure&&S.leg?believed(S.leg):null, wet=p=>Math.random()<p?(sourceAt({...S.leg,dry:0},S.leg.done,[0,rnd(),rnd()])||'clear'):null, far=Math.round(rnd(4,7)), off=Math.round(rnd(2,4)), trees=L.fuel>=1;
   const mk=(id,t,text,mi,g,q,fuel,safe,known)=>({id,t,text,mi,g:clamp(g,0,1),q,fuel:clamp(fuel,0,1),safe:clamp(safe,.05,.97),known});
+  const ahead=mk('on',`Push on ${far} miles`,trees?'There is a line of trees ahead, blue with distance. Trees usually mean water.':'There is a dark line on the land ahead. It could be a creek. It could be a shadow.',far,rnd(.1,1)*Math.max(.35,season(b)),wet(.72),L.fuel*rnd(.3,1),rnd(.5,.9),sure);
+  if(book?.g){ ahead.known=true; ahead.text=`${book.g.name} marks a creek there, with grass.`; ahead.print=book.wrong?{g:.85,q:'clear',fuel:ahead.fuel}:{g:ahead.g,q:ahead.q,fuel:ahead.fuel}; if(!book.wrong)ahead.text=ahead.q?`${book.g.name} marks water there.`:`${book.g.name} marks no water there.` }
   return [
     mk('here','Camp here, on the road',pick(['A trampled flat with other trains\' fires already lit.','The ground is worn smooth. Somebody\'s broken chair has been left as a kind of courtesy.']),0,S.grass*rnd(.45,.85),S.src,L.fuel*rnd(.2,.6),rnd(.75,.95),true),
-    mk('on',`Push on ${far} miles`,trees?'There is a line of trees ahead, blue with distance. Trees usually mean water.':'There is a dark line on the land ahead. It could be a creek. It could be a shadow.',far,rnd(.1,1)*Math.max(.35,season(b)),wet(.72),L.fuel*rnd(.3,1),rnd(.5,.9),sure),
+    ahead,
     mk('off',`Turn off to a side draw, ${off} miles`,'No tracks go in, and nobody else is camped there. You can decide what that means.',-off,S.grass+rnd(.25,.55),wet(.8),L.fuel*rnd(.6,1.2),rnd(.3,.7),true)] }
 function chooseCamp(o){ S.campDay=S.day; const out=[]; S.leg.done=clamp(S.leg.done+Math.max(0,o.mi),0,S.leg.miles-1); if(o.mi<0)S.slow=Math.min(S.slow,1+o.mi/14);
   if(o.id==='on')tire(6); else alive().forEach(p=>p.st=clamp(p.st+3));
@@ -157,6 +159,20 @@ function part(p,why){ const sick=!!p.ail||p.hp<40; S.party=S.party.filter(x=>x!=
 const doubters=()=>alive().filter(p=>!p.leader&&!p.kin).sort((a,b)=>a.mo-b.mo).slice(0,2);
 function splitOff(ps){ const k=ps.length/alive().length, f=Math.round(S.food*k), a=Math.floor(S.ammo*k), ox=S.oxen>3?1:0, near=S.leg?trail().nodes[S.leg.to].name:node().name; S.food-=f; S.ammo-=a; S.oxen-=ox; S.party=S.party.filter(p=>!ps.includes(p)); S.hunter=undefined; ps.forEach(p=>S.left.push({name:p.name,near:near.split(',')[0],why:'split'})); note('The company divided.'); return `They take ${f} lb of food, ${a} balls${ox?' and an ox':''}` }
 const persuadeOdds=p=>.22+p.mo*.006+(has('luck')?.05:0);
+
+/* ---------- guidebooks: what the party believes about the road ahead ---------- */
+const guidesOwned=()=>GUIDES.filter(g=>g.trail===S.trail&&S.guides.includes(g.id));
+const guidesSold=()=>GUIDES.filter(g=>g.trail===S.trail&&!S.guides.includes(g.id)&&(!g.at||g.at.includes(S.node)));
+/* what the country is really like between two stops */
+function legFacts(r){ const b=r.biome, wq=r.src||(r.cholera?'foul':{prairie:'clear',plains:'muddy',high:'clear',mountain:'clear',basin:'alkali',alkali:'alkali',sonora:'muddy',sierra:'clear',valley:'clear',snow:'clear'}[b]); return {miles:r.miles,dry:r.dry||0,wq,grass:clamp(BIOMES[b].grass*season(b)*crowd(),0,1),fuel:LAND[b].fuel} }
+/* what one guide prints for a leg. Errors are rolled once per run and then stay put, as print does. */
+function printed(g,r){ if(g.legs&&!g.legs.includes(r.to))return null; const f=legFacts(r), k=[g.id,r.to,r.miles].join(), e=S.errs[k]||=[rnd(),rnd(),rnd()], bad=e[0]<(['alkali','basin'].includes(r.biome)||r.dry?g.far:g.err); if(!bad)return {...f,g,wrong:false};
+  const five=n=>Math.round(n/5)*5, low=.45+e[1]*.2, up=!g.rosy&&e[2]>.75; return {miles:r.sure?f.miles:five(f.miles*(up?1.25:.8)),dry:r.sure?f.dry:f.dry?five(f.dry*(up?1.3:low)):0,wq:{foul:'muddy',alkali:'muddy',muddy:'clear',clear:up?'muddy':'clear'}[f.wq],grass:clamp(f.grass+(up?-.25:.3),0,1),fuel:f.fuel,g,wrong:true} }
+/* the best information to hand: the surest guide that covers the leg. On foot, everyone knows the way. */
+function believed(r){ if(trail().foot)return {...legFacts(r),g:null,wrong:false}; const a=guidesOwned().map(g=>printed(g,r)).filter(Boolean).sort((x,y)=>x.g.far-y.g.far)[0]; return a||(r.sure?{miles:r.miles,dry:r.dry||0,g:null,wrong:false,bare:true}:null) }
+/* someone who knows the country can smell a bad entry */
+const doubted=b=>!!(b&&b.wrong&&has('scout'));
+const milesLeft=()=>{ const b=S.leg&&believed(S.leg); return b?b.miles-S.leg.done:null };
 
 /* ---------- water ---------- */
 const thirst=n=>n*(S.night?.62:1)*(S.weather==='hot'?1.2:1)*(has('heat')?.67:1);
@@ -245,7 +261,7 @@ function day(rest=false,hold=false){   // hold: a working day in one place (hunt
   if(starving)out.notes.push('There is nothing left to eat.');
   if(parched)out.notes.push('The water is gone.'); else if(oxParched&&S.oxDry)out.notes.push('There is not enough water left for the oxen.');
   reap(out);
-  if(S.leg&&S.leg.done>=S.leg.miles-.01&&alive().length){ out.arrived=true; S.node=S.leg.to; S.leg=null; S.night=false; S.src=node().wq||'clear'; fillKegs(S.src); S.grass=localGrass(); S.crossed=false; S.phase='stop'; note(`Reached ${node().name}.`); if(node().cache)S.food+=90 }
+  if(S.leg&&S.leg.done>=S.leg.miles-.01&&alive().length){ out.arrived=true; const bk=believed(S.leg); if(bk?.wrong&&bk.g)note(bk.dry!==(S.leg.dry||0)?`${bk.g.name} gives ${bk.dry} miles without water. It was ${S.leg.dry}.`:bk.miles!==S.leg.miles?`${bk.g.name} calls it ${bk.miles} miles. It was ${S.leg.miles}.`:`${bk.g.name} was wrong about the water.`); S.node=S.leg.to; S.leg=null; S.night=false; S.src=node().wq||'clear'; fillKegs(S.src); S.grass=localGrass(); S.crossed=false; S.phase='stop'; note(`Reached ${node().name}.`); if(node().cache)S.food+=90 }
   return out;
 }
 function reap(out){ for(const p of alive()) if(p.hp<=0){ p.alive=false; out.deaths.push(p); S.graves.push({name:p.name,why:p.why||'exhaustion',d:S.date,near:S.leg?trail().nodes[S.leg.to].name:node().name}); note(`${p.name} died of ${p.why||'exhaustion'}.`); mood(-22); grieve(p) } return out }

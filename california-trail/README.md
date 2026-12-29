@@ -20,4 +20,6 @@ Grass: `localGrass()`, `HABIT`, `HERD` and `oxDrain()` in `core.js`. Camp choice
 
 Party types: `KINDS`, `WOMEN` (share of women among strangers, by year) and `HOMES` in `data.js`; `familyPool()`, `partnerPool()`, `grieve()` and `splitOff()` in `core.js`. `S.kind` is `family`, `company`, or `mixed` for older saves. `S.era` is the "true to the year" setting.
 
+Guidebooks: `GUIDES` in `data.js` (price, error rates, which legs they cover). `believed()` in `core.js` gives what the party thinks about a leg, right or wrong; screens should show that and not the true numbers.
+
 **Common changes.** Difficulty: `PACE`, `RATION` and `day()` in `core.js`, `AILS` in `data.js`. Rifle feel: `sway`, `relTime`, `drop` and `drift` in `hunt.js`. New event: add an entry to `EVENTS`. New trail: add an entry to `TRAILS`; stops are linked by `next`.
