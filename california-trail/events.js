@@ -1,0 +1,146 @@
+/* California Trail: trail events. Each choice's do() returns the outcome text, or {text, go} to open a mini-game.
+   w = weight, on = when it can happen, odds shown to the player come from p. */
+const bio = (...a) => a.includes(biomeId());
+const who = () => pick(alive());
+const lead = () => alive().find(p=>p.leader) || alive()[0];
+const other = () => pick(alive().filter(p=>!p.leader)) || lead();
+const spare = p => p.name.split(' ')[0];
+const wagoned = () => !trail().foot;
+const lose = (k,a,b) => { const n=Math.min(S[k],Math.round(rnd(a,b))); S[k]-=n; return n };
+const late = d => { for(let i=0;i<d;i++) day(true) };
+const check = (p,good,bad) => ({p, do:()=> roll(p) ? good() : bad()});
+
+const EVENTS = [
+/* ---- wagon and stock ---- */
+{ id:'axle', w:9, on:wagoned, make(){ return { title:'A crack like a pistol shot', text:'The rear axle has split along the grain and the wagon sits down in the road like a tired dog.', choices:[
+  {t:'Fit a spare',need:S.parts>0,sub:'Uses parts',do(){S.parts--;tire(4);S.wagon=clamp(S.wagon+8);return 'Two hours of grease and language, and you are rolling again.'}},
+  {t:'Shape a new one from timber',sub:bio('alkali','sonora','basin')?'No good trees here':'Costs a day',...check((has('repair')?.85:.5)-(bio('alkali','sonora','basin')?.3:0),()=>{late(1);return 'It is not pretty. It is round where it needs to be round.'},()=>{late(1);S.wagon=clamp(S.wagon-22);return 'The green wood bends, then splits. You bind it with rawhide and hope.'})},
+  {t:'Leave a trunk behind and limp on',sub:'Lose food, spare the axle',do(){const n=lose('food',30,80);S.wagon=clamp(S.wagon-10);mood(-3);return `You leave ${n} lb of flour and a walnut dresser by the road, beside someone else's piano.`}}]}}},
+{ id:'wheel', w:8, on:wagoned, make(){ return { title:'Shrunken wheels', text:'The dry air has pulled the spokes loose. One wheel talks with every turn, and the iron tire is walking off the rim.', choices:[
+  {t:'Soak the wheels overnight',need:!isDry(),sub:'Costs a day',do(){late(1);S.wagon=clamp(S.wagon+14);return 'By morning the wood has swollen tight and the wheels are quiet.'}},
+  {t:'Drive wedges in and keep rolling',...check(has('repair')?.86:.55,()=>'The wedges hold. You stop hearing the wheel, and then stop listening for it.',()=>{S.wagon=clamp(S.wagon-24);return 'The wheel folds on a downhill. Nobody is under it, which is all the good you can say.'})}]}}},
+{ id:'oxsick', w:7, on:()=>wagoned()&&S.oxen>1, make(){ return { title:'A bad ox', text:'Your near leader is standing with his head down, bloated and blowing. He may have drunk something he should not have.', choices:[
+  {t:'Dose him with bacon fat and vinegar',sub:'10 lb of food',need:S.food>10,...check(has('oxen')?.88:.58,()=>{S.food-=10;return 'It is a disgusting business and it works. He is grazing by dark.'},()=>{S.food-=10;S.oxen--;mood(-3);return 'He goes down in the night. The others low at the place for an hour.'})},
+  {t:'Butcher him now',sub:'Lose the ox, gain meat',do(){S.oxen--;S.meat+=180;mood(-4);return 'He pulled you all this way. You eat him, and no one jokes about it. 180 lb of meat.'}},
+  {t:'Rest the team a day',do(){late(1);return roll(.6)?'A day of grass and shade, and he is on his feet.':(S.oxen--,'He dies anyway, in the shade, with grass in his mouth.')}}]}}},
+{ id:'strayed', w:6, on:()=>wagoned()&&S.oxen>2, make(){ return { title:'The picket line is empty', text:'The oxen wandered in the night. The tracks fan out toward some willows a long way off.', choices:[
+  {t:'Spend the day finding them all',do(){late(1);return has('scout')?'Your scout reads the ground like a newspaper. All of them, by noon.':'You find the last one at sundown, up to his belly in a creek, very pleased with himself.'}},
+  {t:'Take what you can catch in an hour',...check(has('scout')||has('oxen')?.75:.45,()=>'Luck. They had not gone far.',()=>{S.oxen--;return 'You are one ox short, and you go on.'})}]}}},
+{ id:'grass', w:6, on:()=>wagoned()&&bio('plains','high','basin'), make(){ return { title:'Eaten to the root', text:'Hundreds of teams have been through ahead of you. The ground by the road is bare as a table.', choices:[
+  {t:'Drive the stock two miles off to graze',sub:'Tiring, and slow',do(){tire(10);S.oxHp=clamp(S.oxHp+12);return 'You stand guard in the dark and listen to them tear up grass. A good sound.'}},
+  {t:'Peel cottonwood bark for them',do(){tire(4);S.oxHp=clamp(S.oxHp+3);return 'They eat it without enthusiasm.'}},
+  {t:'Push on and hope',...check(.4,()=>{S.oxHp=clamp(S.oxHp+8);return 'Around the next bend there is a meadow nobody found.'},()=>{S.oxHp=clamp(S.oxHp-14);return 'There is no better grass. There is no grass.'})}]}}},
+{ id:'overload', w:9, on:()=>wagoned()&&weight()>2100, make(){ return { title:'Too much wagon', text:'The road is lined with what people thought they could not live without: anvils, stoves, a feather bed, a crate of law books. Your oxen are looking at you.', choices:[
+  {t:'Dump 300 lb',do(){let n=300;for(const k of ['food','ammo']){const g=GOODS[k].lb,q=Math.min(S[k]-(k==='food'?200:60),n/g);if(q>0){S[k]-=Math.round(q);n-=q*g}}S.oxHp=clamp(S.oxHp+10);return 'The wagon rises on its springs. You feel lighter, and poorer.'}},
+  {t:'Pull it all',do(){S.oxHp=clamp(S.oxHp-13);S.wagon=clamp(S.wagon-8);return 'They pull it. You can see what it costs them.'}}]}}},
+
+/* ---- shooting matters here ---- */
+{ id:'wolves', w:8, on:()=>wagoned()&&S.oxen>1&&S.ammo>=4&&!bio('alkali','valley'), make(){ return { title:'Eyes past the firelight', text:'Something is moving out beyond the stock. Then you hear them. Five wolves, maybe more, and the oxen are pulling at their ropes.', choices:[
+  {t:'Take the rifle and hold the line',sub:'Shoot them off yourself',go:'wolves',do(){return {go:'wolves'}}},
+  {t:'Build up the fire and bang pans',...check(.58,()=>{tire(6);return 'It is a long, loud night. By dawn they have gone to bother someone else.'},()=>{S.oxen--;S.oxHp=clamp(S.oxHp-8);mood(-5);return 'They were not afraid of pans. You lose an ox.'})},
+  {t:`Let ${spare(bestShot())} fire a warning`,sub:'Uses 4 balls',...check(aimOdds(.28,.065),()=>{S.ammo-=4;return `${spare(bestShot())} drops the leader at sixty paces, by firelight. The rest melt away.`},()=>{S.ammo-=4;S.oxen--;return 'Four flashes, four misses. They come in low and fast and take an ox.'})}]}}},
+{ id:'grizzly', w:4, on:()=>bio('mountain','sierra','high','valley'), make(){const b=bestShot();return { title:'Something large is in the bacon', text:'A grizzly has the provision box open and is sitting beside it, eating like a man at a counter.', choices:[
+  {t:`Have ${spare(b)} take the shot`,sub:'Uses 3 balls',need:S.ammo>=3,...check(aimOdds(.12,.08),()=>{S.ammo-=3;S.meat+=180;S.pelts.push('grizzly');mood(10);S.stats.bear=1;return `One shot behind the shoulder. The bear looks surprised, and sits down for good. 180 lb of meat and a coat's worth of fur.`},()=>{S.ammo-=3;hurt(b,rnd(28,50),'a grizzly');sicken(b,'wound');return `The ball only makes it angry. It reaches ${b.name} in two strides before the others drive it off.`})},
+  {t:'Back away and let it eat',do(){const n=lose('food',50,120);return `It takes its time. ${n} lb of food, and the box.`}},
+  {t:'Shout and throw things',...check(.5,()=>'It gives you a long look, belches, and strolls off.',()=>{const v=who();hurt(v,rnd(15,35),'a grizzly');lose('food',20,60);return `It is not impressed. ${v.name} is cuffed clean over the wagon tongue.`})}]}}},
+{ id:'agents', w:5, on:()=>S.cash>60&&S.day>10&&!bio('snow'), make(){const n=int(3,5);return { title:'Men across the road', text:`${n===3?'Three':n===4?'Four':'Five'} riders with their hats low. One of them admires your oxen out loud. "There is a toll," he says. There was no toll yesterday.`, choices:[
+  {t:'Shoot the hat off the talker',sub:`${spare(bestShot())} is your best shot`,need:S.ammo>0,...check(aimOdds(.05,.085),()=>{S.ammo--;mood(12);S.cash+=0;return 'The hat leaves. A silence. "I believe," says the man, feeling his hair, "the toll is lifted."'},()=>{S.ammo=Math.max(0,S.ammo-15);const v=who();hurt(v,rnd(25,45),'gunshot');sicken(v,'wound');const c=lose('cash',30,90);return `You miss, and then everybody is shooting. ${v.name} is hit, and $${c} goes with them.`})},
+  {t:'Pay the toll',do(){const c=lose('cash',S.cash*.2,S.cash*.4);mood(-6);return `$${c}. He tips his hat, which is worse.`}},
+  {t:'Talk your way through',...check((has('luck')?.7:.35)+(has('haggle')?.12:0),()=>'You mention cholera, two wagons back. They discover they are needed elsewhere.',()=>{const c=lose('cash',S.cash*.3,S.cash*.5);return `He listens politely to all of it, and then takes $${c}.`})}]}}},
+{ id:'rattler', w:7, on:()=>bio('sonora','basin','high','plains','valley')&&S.temp>55, make(){const v=other();return { title:'A dry rattle', text:`${v.name} has gone perfectly still beside a flat rock. The snake is a foot from one boot, and coiled.`, choices:[
+  {t:'Shoot its head off',need:S.ammo>0,sub:'Uses 1 ball',...check(aimOdds(.32,.065),()=>{S.ammo--;mood(4);return 'Bang, and it is a rope. '+spare(v)+' keeps the rattle in a tobacco tin.'},()=>{S.ammo--;sicken(v,'snake')||hurt(v,15,'snakebite');return 'The shot goes into the rock and the snake goes into the boot.'})},
+  {t:`Tell ${spare(v)} to back away slowly`,...check(v.trait==='nervous'?.4:.68,()=>'One inch. Another inch. Then a great deal of running.',()=>{sicken(v,'snake')||hurt(v,15,'snakebite');return `${spare(v)} makes it two steps.`})}]}}},
+{ id:'stampede', w:6, on:()=>bio('plains'), make(){return { title:'The ground is humming', text:'You take it for thunder until you see the dust. Buffalo, thousands of them, coming over the rise and straight toward the wagons.', choices:[
+  {t:'Drop the lead bull and split the herd',need:S.ammo>=3,sub:'Uses 3 balls',...check(aimOdds(.15,.08),()=>{S.ammo-=3;S.meat+=300;mood(10);return 'He goes down forty yards out. The herd breaks around him like water around a rock. When the dust clears there is 300 lb of meat lying at your feet.'},()=>{S.ammo-=3;S.wagon=clamp(S.wagon-25);if(S.oxen>1)S.oxen--;const v=who();hurt(v,rnd(10,30),'a stampede');return `He does not even slow down. The wagon is spun half around, an ox is gone, and ${v.name} is trampled.`})},
+  {t:'Whip the team for the bluffs',...check(.62,()=>{S.oxHp=clamp(S.oxHp-8);return 'You make the high ground with the last wagon-length to spare, and watch them pass for an hour.'},()=>{S.oxHp=clamp(S.oxHp-10);S.wagon=clamp(S.wagon-22);return 'Not fast enough. The edge of the herd catches your tailgate and takes it along.'})}]}}},
+{ id:'hawk', w:4, on:()=>S.ammo>5&&!bio('snow'), make(){const v=other();return { title:'An idle hour', text:`${v.name} sets a row of tin cups on a log and asks to be taught to shoot properly.`, choices:[
+  {t:'Give a real lesson',sub:'Uses 6 balls',need:S.ammo>=6,do(){S.ammo-=6;const g=v.perks.includes('learn')?1.4:.8;v.aim=clamp(v.aim+g,0,10);mood(4);return `By the end ${spare(v)} is hitting four in six, and the cups are ruined. Marksmanship up.`}},
+  {t:'Save the powder',do(){mood(-2,v);return 'Another day. The cups go back in the box.'}}]}}},
+
+/* ---- people ---- */
+{ id:'fever', w:6, on:()=>well().length>1, make(){const v=pick(well());return { title:'A bad cup of water', text:`${v.name} drank from a slough and is folded up in the wagon bed, gray in the face.`, choices:[
+  {t:'Give a dose of medicine',need:S.meds>0,do(){S.meds--;if(roll(has('medic')?1:.75))return 'Laudanum, tea, and a night without moving. The color comes back.';sicken(v,'dysentery');return 'The medicine does not stay down. It is dysentery.'}},
+  {t:'Rest a day and boil everything',...check(.66,()=>{late(1);return 'It passes. You make a rule about sloughs.'},()=>{late(1);sicken(v,'dysentery');return 'It does not pass. It is dysentery.'})},
+  {t:'Keep moving',...check(.38,()=>'By evening it was only a cramp after all.',()=>{sicken(v,S.leg?.cholera?'cholera':'dysentery');return `By evening ${spare(v)} cannot sit up.`})}]}}},
+{ id:'arm', w:5, on:()=>wagoned()&&well().length>0, make(){const v=pick(well());return { title:'Under the wheel', text:`${v.name} jumped from the tongue the way everyone does, forty times a day, and this time slipped.`, choices:[
+  {t:'Set the arm properly',sub:'Costs a day',...check(has('medic')||has('nurse')?.9:.6,()=>{late(1);hurt(v,8,'an accident');return 'Bruised black from shoulder to wrist, but nothing broken after all.'},()=>{late(1);hurt(v,12,'an accident');sicken(v,'arm');return 'It is broken. You splint it with a wagon bow. No shooting for a while.'})},
+  {t:'Bind it and roll on',do(){hurt(v,14,'an accident');sicken(v,'arm');return 'The arm is broken, and every rut says so.'}}]}}},
+{ id:'quarrel', w:7, on:()=>alive().length>2, make(){const a=other();const b=pick(alive().filter(p=>p!==a));return { title:'It started over coffee', text:`${a.name} and ${b.name} have not spoken since Tuesday, except through you.`, choices:[
+  {t:'Make them share a night watch',...check(.6,()=>{mood(10,a);mood(10,b);return 'By morning they are laughing at something and will not say what.'},()=>{mood(-10,a);mood(-10,b);return 'By morning there is a black eye.'})},
+  {t:`Take ${spare(a)}'s side`,do(){mood(8,a);mood(-14,b);return `${spare(b)} walks at the back of the train all day.`}},
+  {t:'Dance it out',need:has('music')||gear('fiddle'),do(){mood(12);tire(4);return 'It is very hard to hate a person in the middle of a reel.'}}]}}},
+{ id:'lost', w:4, on:()=>alive().length>2, make(){const v=other();return { title:'One short at supper', text:`${v.name} went to look for berries and has not come back. It is getting dark.`, choices:[
+  {t:'Fire a signal shot every ten minutes',need:S.ammo>=5,sub:'Uses 5 balls',do(){S.ammo-=5;mood(4);return `Near midnight ${spare(v)} walks in, scratched and hungry, with a hat full of berries.`}},
+  {t:'Send out a search party',...check(has('scout')?.9:.6,()=>{tire(12);return 'Found, a mile off, walking very confidently in the wrong direction.'},()=>{tire(18);hurt(v,25,'exposure');return `You find ${spare(v)} at dawn, half frozen under a bank.`})},
+  {t:'Wait for morning',...check(.5,()=>'Home by breakfast, embarrassed.',()=>{hurt(v,30,'exposure');mood(-6);return `A bad night alone. ${spare(v)} does not want to talk about it.`})}]}}},
+{ id:'birth', w:2, on:()=>wagoned()&&S.day>20, make(){return { title:'Two lanterns, one wagon', text:'A woman in the next train is having a baby, early, and there is nobody with her who has seen it done.', choices:[
+  {t:'Stop and help',sub:'Costs a day',do(){late(1);mood(has('medic')||has('nurse')?16:9);S.food+=25;return has('medic')||has('nurse')?'A girl, loud and furious. They name her after your midwife and press 25 lb of flour on you.':'It is a long night and mostly you boil water. A boy. They give you 25 lb of flour and cannot stop smiling.'}},
+  {t:'Send medicine across',need:S.meds>0,do(){S.meds--;mood(4);return 'You hear it squall at dawn, a mile behind you.'}},
+  {t:'Drive on',do(){mood(-9);return 'No one says anything. That is how you know.'}}]}}},
+{ id:'mail', w:5, on:()=>S.day>12, make(){return { title:'The bone express', text:'Messages are penciled on a buffalo skull by the road. "Water bad 3 mi. Take left fork." And below, in another hand: "LIES."', choices:[
+  {t:'Take the left fork',...check(has('scout')?.8:.52,()=>{if(S.leg)S.leg.done=Math.min(S.leg.miles-1,S.leg.done+14);return 'Good water, good shade, and fourteen miles saved. You add your own note.'},()=>{late(1);return 'It ends in a gully. Backing a wagon out of a gully takes all day.'})},
+  {t:'Stay on the main road',do(){const v=who();hurt(v,6,'bad water');return `The water is bad. ${spare(v)} is the one who has to check.`}}]}}},
+{ id:'grave', w:5, on:()=>S.day>8, make(){return { title:'A small grave', text:'A headboard cut from a wagon side. The name is short and so are the dates. Wolves have been digging at it.', choices:[
+  {t:'Stop and cover it with stones',do(){tire(6);mood(5);return 'It takes an hour. Everyone carries. Afterward they walk closer together.'}},
+  {t:'Take off your hats and go by',do(){mood(-3);return 'You count graves for a while after that, and then make yourself stop.'}}]}}},
+{ id:'wedding', w:3, on:()=>S.day>25&&!bio('alkali','snow'), make(){return { title:'A wedding on the road', text:'Two trains have camped together, and somebody is getting married in a borrowed dress with a curtain ring.', choices:[
+  {t:'Bring a cake and stay late',sub:'20 lb of food',need:S.food>=20,do(){S.food-=20;mood(18);tire(6);return 'You dance on hard ground until the moon goes down. Nobody mentions tomorrow.'}},
+  {t:'Wish them luck and turn in',do(){alive().forEach(p=>p.st=clamp(p.st+8));mood(3);return 'You fall asleep to somebody else\'s fiddle.'}}]}}},
+{ id:'peddler', w:5, on:()=>S.cash>=15&&S.day>6&&!bio('snow'), make(){const k=pick(['meds','clothes','parts']),c=Math.round(GOODS[k].price*2.2);return { title:'A man with a mule', text:`He is going the wrong way, back to the States, and wants to be shed of everything he owns. "I have seen the elephant," he says. He has ${GOODS[k].name.toLowerCase()} to sell.`, choices:[
+  {t:`Buy one of his ${GOODS[k].name.toLowerCase()} for $${c}`,need:S.cash>=c,do(){S.cash-=c;S[k]++;return 'He counts the money twice, wishes you luck, and does not look back.'}},
+  {t:'Ask about the road ahead',do(){mood(2);S.fork=1;return pick(['"Keep your water full after the Humboldt. Then fill it again."','"Shoot behind the shoulder and a hand low. And learn to stand still."','"Do not wait on the mountains. They will not wait on you."','"Past a hundred yards, aim high. Past a hundred and fifty, walk closer."'])}},
+  {t:'Share supper with him',need:S.food>8,sub:'8 lb of food',do(){S.food-=8;mood(5);S.meds++;return 'He eats like a man remembering how. In the morning he is gone, and there is a bottle of quinine on the tailgate.'}}]}}},
+{ id:'trade', w:6, on:()=>bio('plains','high','basin','sonora','mountain')&&S.day>10, make(){const nation={plains:'Lakota',high:'Shoshone',mountain:'Shoshone',basin:trail().id==='gila'?'Apache':'Northern Paiute',sonora:'Tohono O\'odham'}[biomeId()];return { title:'Company at noon', text:`A ${nation} family rides up to your nooning and sits their horses, waiting to see what sort of people you are. The older woman has dried meat and moccasins to trade.`, choices:[
+  {t:'Trade two sets of clothes for food',need:S.clothes>=2,do(){S.clothes-=2;S.food+=90;mood(4);return 'Ninety pounds of dried meat and roots. She checks your stitching, and is kind about it.'}},
+  {t:'Trade 20 balls for moccasins',need:S.ammo>=20,do(){S.ammo-=20;S.clothes+=2;return 'Two sets of good winter moccasins and leggings. Better made than your own.'}},
+  {t:'Offer coffee and ask about the road',do(){mood(5);if(S.leg)S.leg.done=Math.min(S.leg.miles-1,S.leg.done+10);return 'They have lived here always, and the road has been here five years. A boy draws a better one in the dust. You save ten miles.'}},
+  {t:'Wave them off',do(){mood(-4);return 'They look at you a while longer and go. That evening you miss the turn to the good spring.'}}]}}},
+{ id:'burden', w:4, on:()=>wagoned()&&S.day>15&&alive().length<6, make(){return { title:'A man on foot', text:'He is walking to California with a wheelbarrow. He has come six hundred miles, and he is out of food.', choices:[
+  {t:'Give him 25 lb of food',need:S.food>=25,do(){S.food-=25;mood(8);if(Math.random()<.4){S.cash+=20;return 'He insists you take a gold piece for it. "Where I am going there is more."'}return 'He thanks you, picks up the handles, and by evening is out of sight ahead of you.'}},
+  {t:'Wish him well',do(){mood(-4);return 'He nods as if he expected it. The wheel squeaks for a long time.'}}]}}},
+
+/* ---- weather and land ---- */
+{ id:'hail', w:7, on:()=>['storm','rain'].includes(S.weather)&&wagoned(), make(){return { title:'Hail', text:'It comes out of a green sky, the size of walnuts, then hens\' eggs. The oxen are trying to turn their backs to all of it at once.', choices:[
+  {t:'Unhitch and get everyone under',...check(.8,()=>'You sit under the wagon and watch the ground go white and jump.',()=>{S.wagon=clamp(S.wagon-12);lose('food',10,50);return 'The cover is torn to ribbons and the flour gets wet.'})},
+  {t:'Hold the team by the heads',do(){const v=lead();hurt(v,14,'hail');S.oxHp=clamp(S.oxHp+4);return `They stay. ${spare(v)} is bruised like a dropped peach.`}}]}}},
+{ id:'spring', w:6, on:()=>isDry()||bio('sonora','alkali'), make(){return { title:'Green, far off', text:'A thread of green against the hills, a mile or two from the road. It could be a spring. It could be greasewood.', choices:[
+  {t:'Go and look',...check(has('scout')?.82:.48,()=>{S.water=waterCap();S.oxHp=clamp(S.oxHp+10);mood(8);return 'Water, sweet and cold, no bigger than a washtub. You fill everything, and the hats.'},()=>{S.water*=.75;tire(8);return 'Greasewood. You walk back without talking.'})},
+  {t:'Keep to the road',do(){return 'You watch it slide past and wonder about it all day.'}}]}}},
+{ id:'badwater', w:8, on:()=>bio('alkali','basin')&&wagoned(), make(){return { title:'Milky water', text:'A pool with a white crust around the edge and two dead mules beside it. The oxen have smelled it and are pulling hard.', choices:[
+  {t:'Fight them past it',do(){tire(9);return 'It takes everyone on the ropes, but none of them drinks.'}},
+  {t:'Let them have a little',...check(.3,()=>{S.oxHp=clamp(S.oxHp+6);return 'It is only brackish. They are better for it.'},()=>{if(S.oxen>0)S.oxen--;S.oxHp=clamp(S.oxHp-15);return 'Alkali. One is dead inside the hour, and the rest are sick.'})}]}}},
+{ id:'nightroad', w:8, on:()=>bio('alkali'), make(){return { title:'The road is made of things', text:'You could cross this desert without a map. You would only have to follow the dead oxen, the burst barrels and the wagons, standing as if their owners had just stepped away.', choices:[
+  {t:'Search the wagons',sub:'Costs some water',do(){S.water=Math.max(0,S.water-12);const k=pick(['parts','clothes','meds','ammo']),n=k==='ammo'?30:1;S[k]+=n;mood(-3);return `You find ${k==='ammo'?'30 rifle balls':'one of '+GOODS[k].name.toLowerCase()}, and a child's shoe, which you put back.`}},
+  {t:'Do not stop',do(){return 'You keep your eyes on the tail of the wagon in front.'}}]}}},
+{ id:'hotspring', w:5, on:()=>bio('basin','mountain','high')&&!isDry(), make(){return { title:'Steam in the sage', text:'A hot spring, clear and blue, in a basin just the size for a party your size.', choices:[
+  {t:'Stay for a wash',sub:'Costs a day',do(){late(1);alive().forEach(p=>{p.hy=100;p.st=clamp(p.st+15);p.mo=clamp(p.mo+12)});return 'A thousand miles of dust come off. Several people turn out to be a different color than you had thought.'}},
+  {t:'Fill the kettle and go',do(){mood(3);return 'Coffee without a fire. A small luxury.'}}]}}},
+{ id:'snowed', w:14, on:()=>['snow','blizzard'].includes(S.weather)&&bio('sierra','mountain','snow'), make(){return { title:'The pass is closing', text:'You cannot see the tree you are standing beside. The snow is over the axles, or where axles would be.', choices:[
+  {t:'Break trail through it',do(){tire(22);alive().forEach(p=>hurt(p,rnd(3,10)*(gear('bearcoat')?.5:1),'cold'));S.oxHp=clamp(S.oxHp-14);if(S.leg)S.leg.done=Math.min(S.leg.miles-1,S.leg.done+6);return 'You take turns in front, ten minutes each. You make six miles. It feels like sixty.'}},
+  {t:'Dig in and wait it out',sub:'Costs 2 days',do(){late(2);return S.clothes>=alive().length?'You burn half a pine tree and tell every story you know.':'There are not enough coats. You take turns with them.'}}]}}},
+{ id:'dust', w:8, on:()=>['dust','hot'].includes(S.weather), make(){return { title:'Dust', text:'It is in the bread. It is in the beds. You have not seen the front of your own team since breakfast.', choices:[
+  {t:'Wet cloths over every face',do(){S.water=Math.max(0,S.water-6);return 'It costs a little water. You all look like a gang of very tired bandits.'}},
+  {t:'Swing wide of the other trains',do(){tire(5);S.wagon=clamp(S.wagon-5);return 'Rougher ground, but air you can breathe.'}},
+  {t:'Endure it',do(){alive().forEach(p=>{p.hy=clamp(p.hy-14);p.mo=clamp(p.mo-5)});const v=who();hurt(v,8,'dust fever');return `Everyone coughs brown for two days, ${spare(v)} worst of all.`}}]}}},
+{ id:'berries', w:7, on:()=>bio('prairie','mountain','sierra','valley','high'), make(){return { title:'A thicket, heavy with fruit', text:'The bushes are bent over with something dark and ripe.', choices:[
+  {t:'Pick all you can carry',...check(.84,()=>{S.food+=35;alive().forEach(p=>{if(p.ail?.id==='scurvy')p.ail=null});mood(6);return 'Thirty-five pounds, and purple mouths all round. It is a sure cure for scurvy, too.'},()=>{const v=who();hurt(v,12,'bad berries');return `They were not that kind of berry. ${spare(v)} is very sorry.`})},
+  {t:'Leave them to the bears',do(){return 'From the look of the ground, the bears agree.'}}]}}},
+{ id:'starry', w:4, on:()=>S.weather==='clear', make(){return { title:'No wind tonight', text:'The fire burns straight up. The stars come all the way down to the ground on every side. For once nothing is broken.', choices:[
+  {t:'Sit up late',do(){mood(10);return `${spare(other())} talks about what the first thing will be, when you get there. Everybody has one.`}},
+  {t:'Sleep while you can',do(){alive().forEach(p=>p.st=clamp(p.st+14));return 'You are asleep before the coffee is cold.'}}]}}},
+{ id:'child', w:16, on:()=>S.refugees>0, make(){return { title:'A child sits down', text:'A boy of about eight has sat down in the snow and explains, quite reasonably, that he is going to stay here.', choices:[
+  {t:'Carry him',do(){tire(14);mood(6);return 'He weighs nothing. That is the worst part. He is asleep against your neck in a minute.'}},
+  {t:'Promise him a lump of sugar at every camp',need:S.food>=5,...check(.7,()=>{S.food-=5;mood(8);return 'He considers it, and gets up. He holds you to it, every single camp.'},()=>{S.food-=5;tire(16);return 'He tries. In the end you carry him anyway, and he gets the sugar.'})}]}}},
+{ id:'cachefox', w:9, on:()=>trail().foot&&S.food>30, make(){return { title:'Something has been at the packs', text:'A marten has chewed through the canvas in the night. The snow is all small neat tracks and flour.', choices:[
+  {t:'Track it back and shoot it',need:S.ammo>0,sub:'Uses 1 ball',...check(aimOdds(.3,.06),()=>{S.ammo--;S.clothes++;return 'A good clean shot, and a warm collar for somebody.'},()=>{S.ammo--;lose('food',10,25);return 'You find only tracks, and lose the morning, and more flour.'})},
+  {t:'Hang the packs higher',do(){const n=lose('food',6,16);return `${n} lb gone. You will hang them higher from now on.`}}]}}},
+];
+
+function rollEvent(){
+  const base=S.leg&&S.leg.miles<60?.3:.2;
+  if(Math.random()>base) return null;
+  const ok=EVENTS.filter(e=>!S.recent.includes(e.id)&&e.on()); if(!ok.length)return null;
+  let r=rnd(ok.reduce((s,e)=>s+e.w,0)); const e=ok.find(e=>(r-=e.w)<0)||ok[0];
+  S.recent.push(e.id); if(S.recent.length>9)S.recent.shift();
+  return {id:e.id,...e.make()};
+}
