@@ -8,28 +8,31 @@ const PERSONAS = [
   { id:'carpenter', name:'The Carpenter', person:'Silas Pruitt', cash:900, aim:3, mult:1.4, perks:['repair'],
     blurb:'Can hear a cracked axle from the front of the train.', perk:'Repairs cost half the parts and rarely fail.',
     look:{skin:'#d9a071',hair:'#6b3d1e',hat:'flat',cloth:'#7b5a2e',beard:'full'} },
-  { id:'farmer', name:'The Farmer', person:'Martha Oakes', cash:600, aim:4, mult:1.8, perks:['oxen'],
+  { id:'farmer', name:'The Farmer', person:'Martha Oakes', f:true, cash:600, aim:4, mult:1.8, perks:['oxen'],
     blurb:'Sold the Illinois farm for six oxen and an argument.', perk:'Oxen tire more slowly and seldom sicken.',
     look:{skin:'#eebf99',hair:'#a5522a',hat:'bonnet',cloth:'#4d7c86'} },
-  { id:'scout', name:'The Scout', person:'Wren Calloway', cash:500, aim:5, mult:1.6, perks:['scout','water','wayfinder'],
+  { id:'scout', name:'The Scout', person:'Wren Calloway', f:true, cash:500, aim:5, mult:1.6, perks:['scout','water','wayfinder'],
     blurb:'Rides a day ahead, comes back quiet, and is generally right.', perk:'Knows what water lies ahead and which of it will kill you. Finds springs others miss, and the quicker road.',
     look:{skin:'#b97a4f',hair:'#2a1a14',hat:'slouch',cloth:'#3f7a5a'} },
+  { id:'widow', name:'The Widow', person:'Eliza Harlan', f:true, family:true, cash:800, aim:3, mult:1.9, perks:[],
+    blurb:'Going west was her husband\'s idea. Finishing it will be hers.', perk:'Families only. She will lose her husband early on, and take over the wagon: a better shot, easy on the oxen, and hard to break.',
+    look:{skin:'#e3b184',hair:'#4a2c18',hat:'bonnet',cloth:'#4a5290'} },
   { id:'mountain', name:'The Mountain Man', person:'Old Gabe Tull', cash:450, aim:6, mult:1.7, perks:['scout','water','cold'],
     blurb:'Trapped beaver here before there was a road to complain about.', perk:'Finds water and short cuts. Shrugs off cold.',
     look:{skin:'#c98f63',hair:'#cfc8be',hat:'fur',cloth:'#80552f',beard:'long'}, unlock:'gold' },
-  { id:'hunter', name:'The Market Hunter', person:'Delia Crane', cash:500, aim:7, mult:1.6, perks:['butcher'],
+  { id:'hunter', name:'The Market Hunter', person:'Delia Crane', f:true, cash:500, aim:7, mult:1.6, perks:['butcher'],
     blurb:'Fed three army posts and never wasted a ball.', perk:'Superb shot. Carries home half again as much meat.',
     look:{skin:'#a86c44',hair:'#221815',hat:'slouch',cloth:'#5c6b34'}, unlock:'clean10' },
   { id:'doctor', name:'The Doctor', person:'Dr. Amos Fell', cash:1000, aim:2, mult:1.4, perks:['medic'],
     blurb:'Half his cures are whiskey. The other half are also whiskey.', perk:'Medicine always works. The sick mend twice as fast.',
     look:{skin:'#8a5636',hair:'#1d1613',hat:'bowler',cloth:'#26343f',beard:'mustache'}, unlock:'allalive' },
-  { id:'vaquero', name:'The Vaquero', person:'Ignacia Robles', cash:550, aim:5, mult:1.7, perks:['oxen','heat','water'],
+  { id:'vaquero', name:'The Vaquero', person:'Ignacia Robles', f:true, cash:550, aim:5, mult:1.7, perks:['oxen','heat','water'],
     blurb:'Rode the desert road before the Americans drew it.', perk:'Desert-wise: finds water, and party and stock need a third less of it.',
     look:{skin:'#bd7d50',hair:'#1b1412',hat:'sombrero',cloth:'#a33327'}, unlock:'gila' },
   { id:'gambler', name:'The Cardsharp', person:'Lucky Finn Doyle', cash:777, aim:5, mult:1.5, perks:['luck','haggle'],
     blurb:'Left St. Louis at night, and in some hurry.', perk:'Fortune favors him, and so do prices.',
     look:{skin:'#f1c8a6',hair:'#b8391f',hat:'bowler',cloth:'#2f6b57',beard:'mustache'}, unlock:'match' },
-  { id:'laundress', name:'The Laundress', person:'Mei Tobin', cash:400, aim:3, mult:1.9, perks:['clean','haggle'],
+  { id:'laundress', name:'The Laundress', person:'Mei Tobin', f:true, cash:400, aim:3, mult:1.9, perks:['clean','haggle'],
     blurb:'Knows who really gets rich in a gold rush.', perk:'The whole party stays clean, and disease passes by.',
     look:{skin:'#e3b184',hair:'#17120f',hat:'scarf',cloth:'#8d3f6b'}, unlock:'rich' },
   { id:'guide', name:'The Pathfinder', person:'Jim Beckett', cash:350, aim:8, mult:2, perks:['scout','water','cold','heat'],
@@ -124,6 +127,14 @@ const LAND = {
 /* grass near a stop, by the kind of place. Forts and towns are grazed bare. */
 const STOPGRASS = {fort:.4,town:.45,pueblo:.45,river:.75,springs:.95,marsh:.8,camp:.35,peak:.35,pass:.6,chimney:.55,dome:.6,spires:.6};
 /* people who ask to join at forts and towns. deal: what they bring or want */
+/* the two kinds of party */
+const KINDS = {
+  family:{name:'A family wagon', text:'You, your spouse, and three more, kin or hired.', good:'Steadier spirits, better nursing, and nobody quits.', bad:'Slower, with 300 lb of household goods. A death hits everyone hard.'},
+  company:{name:'A company of men', open:'A company of friends', text:'You and four partners who agreed to split everything.', good:'Faster and lighter. More meat carried home, and night guard costs nothing.', bad:'Cooking and washing go badly at first. They quarrel, and may break up and divide the supplies.'},
+};
+/* share of women among strangers on the road, by year. The 1850 Fort Laramie count was near 2%, and missed many families. */
+const WOMEN = {1846:.35,1847:.05,1849:.05};
+const HOMES = ['a wife in Ohio','a wife and two children in Illinois','a wife and a new baby in Vermont','a wife in Missouri who was against it','a wife and a mortgage in Indiana'];
 const JOINERS = [
   {deal:'pays',text:'Their company broke up in an argument over Sundays. They will pay for a place.'},
   {deal:'food',text:'Buried a partner last week. They have a full flour barrel and nobody to share it with.'},

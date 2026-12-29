@@ -26,33 +26,50 @@ const dateStr = (d=S.date) => new Date(d).toLocaleDateString('en-US',{month:'lon
 const isSnowSeason = () => { const sn=trail().snow; return sn ? S.date >= Date.UTC(trail().year,sn[0]-1,sn[1]) : false };
 const FILL=[.33,.66,1];
 const waterCap = () => trail().foot ? 2.5*Math.max(1,alive().length) : 70 + (up('keg')?40:0) + (gear('barrel')?50:0);
-const weight = () => Object.entries(GOODS).reduce((s,[k,g])=>s+g.lb*S[k],0) + S.meat + S.pelts.length*6 + S.water*8.34 + S.fuel*5 + S.hay*70;
+const weight = () => Object.entries(GOODS).reduce((s,[k,g])=>s+g.lb*S[k],0) + S.meat + S.pelts.length*6 + S.water*8.34 + S.fuel*5 + S.hay*70 + S.goods;
 const capacity = () => trail().foot ? 90*Math.max(1,alive().length) : 2500;
 
 function mkPerson(o){ return Object.assign({hp:100,st:100,mo:85,hy:90,ail:null,alive:true,perks:[],aim:3},o) }
-function mkCompanion(){
-  const f=Math.random()<.5, role=pick(Object.keys(ROLES)), trait=pick(Object.keys(TRAITS));
-  return mkPerson({name:pick(f?FIRST_F:FIRST_M)+' '+pick(LAST), role, trait, perks:[...ROLES[role].perks],
+const HOMEWORK=['cook','nurse','washer'];
+function mkCompanion(f=Math.random()<.5,era=false){
+  let role=pick(Object.keys(ROLES)); if(era&&HOMEWORK.includes(role)!==f&&Math.random()<.6)role=pick(Object.keys(ROLES).filter(r=>HOMEWORK.includes(r)===f)); const trait=pick(Object.keys(TRAITS));
+  return mkPerson({f,name:pick(f?FIRST_F:FIRST_M)+' '+pick(LAST), role, trait, perks:[...ROLES[role].perks],
     aim:clamp(ROLES[role].aim+rnd(-.5,1),.5,9),
     look:{skin:pick(['#f1c8a6','#e3b184','#c98f63','#a86c44','#7d4e31','#5f3a25']),hair:pick(['#1d1613','#4a2c18','#8a5a2b','#b8391f','#d6b06a','#9a948c']),
       hat:f?pick(['bonnet','scarf','none','flat']):pick(['slouch','flat','bowler','fur']),
       cloth:pick(['#a33327','#2f6b57','#4d7c86','#8d3f6b','#c07a2c','#5c6b34','#4a5290']),beard:f?null:pick([null,null,'full','mustache','side'])}});
 }
-function companionPool(n=8){ const seen=new Set(),out=[]; while(out.length<n){const c=mkCompanion(); if(seen.has(c.name))continue; seen.add(c.name); out.push(c)} return out }
+const surname=n=>n.trim().split(/\s+/).pop();
+const roleName=p=>p.f===false&&p.role==='washer'?'Washer':p.f===false&&p.role==='nurse'?'Nurse':ROLES[p.role]?.name||p.role||'';
+/* e.g. "Your wife, a cook" is shown as "Wife, cook" */
+const tag=p=>p.rel?`${p.rel[0].toUpperCase()+p.rel.slice(1)}, ${roleName(p).toLowerCase()}`:roleName(p);
+/* a family: the spouse always comes first, then kin and a hired man or two */
+function familyPool(persona,era){ const last=surname(persona.person), used=new Set([persona.person.split(' ')[0]]), out=[];
+  const add=(rel,f)=>{ let c; do c=mkCompanion(f,era); while(used.has(c.name.split(' ')[0])); used.add(c.name.split(' ')[0]); c.rel=rel; if(rel!=='hired hand'){ c.kin=true; c.name=c.name.split(' ')[0]+' '+last; c.look.skin=persona.look.skin; if(['father','mother'].includes(rel))c.look.hair='#9a948c'; if(['son','daughter'].includes(rel)){c.look.beard=null;c.look.hair=out[0].look.hair} } out.push(c) };
+  add(persona.f?'husband':'wife',!persona.f); if(persona.id==='widow')out[0].doomed=true;
+  const [a,b]=shuffle([['brother',false],['sister',true],['father',false],['mother',true]]); add('son',false); add('daughter',true); add(...a); add(...b); add(...pick([['nephew',false],['niece',true]])); add('hired hand',era?false:Math.random()<.5); add('hired hand',era?false:Math.random()<.5); return out }
+/* a company of partners. Some are husbands who left a family at home. */
+function partnerPool(era){ const p=companionPool(8,era?()=>false:undefined,era); p.forEach(c=>{ if(!c.f&&Math.random()<.4)c.home=pick(HOMES) }); return p }
+const strangerSex=()=>S.era?Math.random()<(WOMEN[trail().year]??.05):Math.random()<.5;
+const kinAlive=()=>alive().filter(p=>p.kin).length+(S.kind==='family'&&alive().some(p=>p.leader)?1:0);
+const spouse=()=>alive().find(p=>p.rel==='wife'||p.rel==='husband');
+/* how much of the cooking and washing a company still gets wrong, 1 down to 0 over about two months */
+const raw=()=>S.kind==='company'&&!trail().foot?1-S.learn/100:0;
+function companionPool(n=8,sex=()=>Math.random()<.5,era=false){ const seen=new Set(),out=[]; while(out.length<n){const c=mkCompanion(sex(),era); if(seen.has(c.name))continue; seen.add(c.name); out.push(c)} return out }
 
-function newRun({trailId,personaId,companions,gearIds,dateIx=0,leaderName}){
+function newRun({trailId,personaId,companions,gearIds,dateIx=0,leaderName,kind='mixed',era=false}){
   const t=TRAILS.find(x=>x.id===trailId), p=PERSONAS.find(x=>x.id===personaId), d=t.dates[dateIx]||t.dates[0];
   S={v:1,trail:trailId,persona:personaId,node:t.start,leg:null,date:Date.UTC(t.year,d[0]-1,d[1]),day:0,miles:0,
-    party:[mkPerson({name:leaderName||p.person,leader:true,role:p.name,trait:null,perks:[...p.perks],aim:p.aim,look:p.look}),...companions],
+    party:[mkPerson({name:leaderName||p.person,leader:true,role:p.name,trait:null,perks:[...p.perks],aim:p.aim,look:p.look,f:!!p.f}),...companions],
     food:0,meat:0,water:70,ammo:0,meds:0,clothes:0,parts:0,oxen:0,oxHp:100,wagon:100,cash:p.cash,pelts:[],
     pace:1,rations:1,night:false,gear:gearIds,ups:[],weather:'clear',temp:65,log:[],graves:[],recent:[],refugees:0,saved:0,
-    stats:{shots:0,hits:0,clean:0,long:0,fish:0,bigFish:0,meat:0},phase:'shop',crossed:false,huntDay:-9,fishDay:-9,matchAt:null}; upgradeSave(S);
+    stats:{shots:0,hits:0,clean:0,long:0,fish:0,bigFish:0,meat:0},phase:'shop',crossed:false,huntDay:-9,fishDay:-9,matchAt:null,kind,era,learn:0,goods:kind==='family'&&!t.foot?300:0,widowDay:int(12,26)}; upgradeSave(S); if(personaId==='widow'&&!spouse())widowed();
   if(t.foot){ S.cash=Math.min(S.cash,260); S.meds=1; }
   if(gear('chest')) S.meds+=5;
   S.water=waterCap()*FILL[S.fill]; S.src=node().wq||'clear'; S.wq=S.src; S.grass=localGrass(); note(`Set out from ${node().name}.`); return S;
 }
 /* fields added since the first version, so older saves still load */
-function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[],grass:.6,hay:0,habit:1,herd:1,left:[],campDay:0}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; return s }
+function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[],grass:.6,hay:0,habit:1,herd:1,left:[],campDay:0,kind:'mixed',era:false,learn:100,goods:0}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; return s }
 function note(t){ S.log.unshift({d:S.date,t}); if(S.log.length>80)S.log.pop() }
 
 /* ---------- people ---------- */
@@ -91,13 +108,13 @@ const RATION=[{n:'Bare bones',lb:1.2,hp:2.2,mo:-3},{n:'Meager',lb:1.9,hp:.2,mo:-
 function milesPerDay(){
   if(trail().foot){ let m=[7,10,13][S.pace]*(biomeId()==='snow'?.75:1.4); if(S.weather==='blizzard')m*=.3; if(S.weather==='snow')m*=.7; if(S.refugees)m*=.82; if(weight()>capacity())m*=.6; return m }
   let m=PACE[S.pace].mi*(biome().speed+1)/2;
-  m*=HABIT[S.habit].mi*clamp(.3+S.oxen*.175,0,1.12)*(.55+.45*S.oxHp/100)*(.8+.2*S.wagon/100);
+  m*=({family:.97,company:1.05})[S.kind]||1; m*=HABIT[S.habit].mi*clamp(.3+S.oxen*.175,0,1.12)*(.55+.45*S.oxHp/100)*(.8+.2*S.wagon/100);
   if(weight()>2100)m*=.92; if(weight()>2500)m*=.75;
   m*=({rain:.8,storm:.5,snow:.55,blizzard:.2,dust:.6,fog:.85,hot:.94})[S.weather]||1;
   if(has('wayfinder'))m*=1.1; else if(has('scout'))m*=1.05; if(S.boil&&S.fuel>=1)m*=.93; return S.oxen<1?0:m;
 }
 const eats = p => (p.trait==='light'?.8:p.trait==='hearty'?1.2:1);
-function foodPerDay(){ let n=alive().reduce((s,p)=>s+eats(p),0)*RATION[S.rations].lb+S.refugees*1.1; if(biomeId()==='snow')n*=1.3; if(has('cook'))n*=.88; if(gear('oven'))n*=.9; return n }
+function foodPerDay(){ let n=alive().reduce((s,p)=>s+eats(p),0)*RATION[S.rations].lb+S.refugees*1.1; if(biomeId()==='snow')n*=1.3; if(has('cook'))n*=.88; else n*=1+.15*raw(); if(gear('oven'))n*=.9; return n }
 /* ---------- grass: what the oxen run on. It depends on the country, the season, and who came through before you ---------- */
 const grassWord=g=>g<.1?'none':g<.32?'thin':g<.55?'fair':g<.8?'good':'rich';
 function season(b){ const d=new Date(S.date), m=d.getUTCMonth()+d.getUTCDate()/31, pts=['sonora','valley'].includes(b)?[[0,.8],[2,1],[4,1],[6,.6],[9,.5],[12,.8]]:[[0,.2],[3,.3],[4.8,1],[7,1],[9.5,.6],[11,.25],[12,.2]];
@@ -131,11 +148,14 @@ const campDue=()=>!!S.leg&&!trail().foot&&!isDry()&&S.leg.biome!=='alkali'&&S.le
 /* ---------- people coming and going at forts and towns ---------- */
 const MAXPARTY=7;
 function folk(){ if(S.folk?.n===S.node)return S.folk; const F=S.folk={n:S.node,join:[],leave:null}; if(!node().shop||S.day<1||trail().foot)return F;
-  const n=pick([0,1,1,2,2,3]), names=new Set(S.party.map(p=>p.name)); while(F.join.length<n){ const c=mkCompanion(); if(names.has(c.name))continue; names.add(c.name); const j=pick(JOINERS); Object.assign(c,{hp:Math.round(rnd(60,98)),st:Math.round(rnd(50,95)),mo:Math.round(rnd(50,85)),hy:Math.round(rnd(35,80))}); if(j.deal==='wage')c.aim=clamp(c.aim+1.5,0,9); F.join.push({p:c,text:j.text,deal:j.deal,amt:j.deal==='pays'?int(20,45):j.deal==='food'?int(8,14)*10:j.deal==='wage'?int(20,35):0}) }
-  const c=alive().filter(p=>!p.leader), sad=c.filter(p=>p.mo<38).sort((a,b)=>a.mo-b.mo)[0]; if(sad&&Math.random()<.75)F.leave={name:sad.name,why:'low',text:pick(LEAVERS.low)}; else if(c.length>2&&Math.random()<.14){ const p=pick(c); F.leave={name:p.name,why:'work',text:pick(LEAVERS.work)} }
+  const n=pick([0,1,1,2,2,3]), names=new Set(S.party.map(p=>p.name)); while(F.join.length<n){ const c=mkCompanion(strangerSex(),S.era); if(names.has(c.name))continue; names.add(c.name); const j=pick(JOINERS); Object.assign(c,{hp:Math.round(rnd(60,98)),st:Math.round(rnd(50,95)),mo:Math.round(rnd(50,85)),hy:Math.round(rnd(35,80))}); if(j.deal==='wage')c.aim=clamp(c.aim+1.5,0,9); F.join.push({p:c,text:j.text,deal:j.deal,amt:j.deal==='pays'?int(20,45):j.deal==='food'?int(8,14)*10:j.deal==='wage'?int(20,35):0}) }
+  const c=alive().filter(p=>!p.leader&&!p.kin), sad=c.filter(p=>p.mo<38).sort((a,b)=>a.mo-b.mo)[0]; if(sad&&Math.random()<.75)F.leave={name:sad.name,why:'low',text:pick(LEAVERS.low)}; else if(c.length>2&&Math.random()<.14){ const p=pick(c); F.leave={name:p.name,why:'work',text:pick(LEAVERS.work)} }
   return F }
 function join(j){ const F=S.folk; F.join=F.join.filter(x=>x!==j); if(j.deal==='pays')S.cash+=j.amt; if(j.deal==='food')S.food+=j.amt; if(j.deal==='ox')S.oxen++; if(j.deal==='wage')S.cash-=j.amt; S.party.push(j.p); note(`${j.p.name} joined at ${node().name.split(',')[0]}.`); return j.p }
 function part(p,why){ const sick=!!p.ail||p.hp<40; S.party=S.party.filter(x=>x!==p); S.hunter=undefined; S.left.push({name:p.name,near:node().name.split(',')[0],why,sick}); mood(why==='left'?(sick?-9:-6):-3); note(`${p.name} stayed behind at ${node().name.split(',')[0]}.`) }
+/* a company breaks up on the road: some take their share and go */
+const doubters=()=>alive().filter(p=>!p.leader&&!p.kin).sort((a,b)=>a.mo-b.mo).slice(0,2);
+function splitOff(ps){ const k=ps.length/alive().length, f=Math.round(S.food*k), a=Math.floor(S.ammo*k), ox=S.oxen>3?1:0, near=S.leg?trail().nodes[S.leg.to].name:node().name; S.food-=f; S.ammo-=a; S.oxen-=ox; S.party=S.party.filter(p=>!ps.includes(p)); S.hunter=undefined; ps.forEach(p=>S.left.push({name:p.name,near:near.split(',')[0],why:'split'})); note('The company divided.'); return `They take ${f} lb of food, ${a} balls${ox?' and an ox':''}` }
 const persuadeOdds=p=>.22+p.mo*.006+(has('luck')?.05:0);
 
 /* ---------- water ---------- */
@@ -198,22 +218,23 @@ function day(rest=false,hold=false){   // hold: a working day in one place (hunt
     if(oxParched)o+=has('heat')?12:19; if(src==='alkali')o+=has('water')?1:2.5; if(S.weather==='blizzard')o+=8; S.oxHp=clamp(S.oxHp-o);
     if(S.oxHp<22&&S.oxen>0&&Math.random()<.4){ S.oxen--; S.oxHp=clamp(S.oxHp+14); out.notes.push('An ox lay down in the yoke and would not get up.'); note('Lost an ox to exhaustion.'); mood(-4) }
   }
+  const kin=kinAlive(), tended=S.kind==='family'&&kin>1; if(S.kind==='company'&&!trail().foot&&S.learn<100){ S.learn=Math.min(100,S.learn+1.6); if(S.learn===100)out.notes.push('The bread is bread now, and the shirts come back cleaner than they went. Your company has learned to keep house.') }
   for(const p of alive()){
     /* stamina, morale, hygiene */
-    let st=trail().foot||rest?0:HABIT[S.habit].st+HERD[S.herd].st; st+=rest?11:-P.st*(P.st>0?clamp(p.st/55,.25,1.3):1); if(S.rations===2)st+=2; if(S.rations===0)st-=3; if(p.trait==='hearty')st+=1.5; if(p.trait==='tireless'&&st<0)st*=.6; if(up('springs')&&!rest)st+=1.5; if(hot)st-=has('heat')?1:2.5; if(trail().foot&&!rest)st-=1.5;
+    let st=trail().foot||rest?0:HABIT[S.habit].st+(S.kind==='company'?0:HERD[S.herd].st); st+=rest?11:-P.st*(P.st>0?clamp(p.st/55,.25,1.3):1); if(S.rations===2)st+=2; if(S.rations===0)st-=3; if(p.trait==='hearty')st+=1.5; if(p.trait==='tireless'&&st<0)st*=.6; if(up('springs')&&!rest)st+=1.5; if(hot)st-=has('heat')?1:2.5; if(trail().foot&&!rest)st-=1.5;
     p.st=clamp(p.st+st+1.2);
-    let mo=R.mo+(rest?4:-.7)+(p.trait==='cheerful'?1.2:p.trait==='gloomy'?-1:0)+(has('music')?1.2:0)+(gear('fiddle')?.8:0)-(['rain','storm','blizzard','dust'].includes(S.weather)?1.8:0)-(p.hy<30?1:0);
+    let mo=R.mo+(rest?4:-.7)+(p.trait==='cheerful'?1.2:p.trait==='gloomy'?-1:0)+(has('music')?1.2:0)+(gear('fiddle')?.8:0)-(['rain','storm','blizzard','dust'].includes(S.weather)?1.8:0)-(p.hy<30?1:0)+(kin>2?.5:0)-(S.kind==='company'?.2:0)+(p.perks.includes('resolve')?.8:0);
     p.mo=clamp(p.mo+mo);
-    let hy=rest&&!dry?14:-1.9; if(p.trait==='tidy')hy+=.8; if(has('clean'))hy+=1.3; if(S.weather==='dust')hy-=5; p.hy=clamp(p.hy+hy);
+    let hy=rest&&!dry?14:-1.9; if(p.trait==='tidy')hy+=.8; if(has('clean'))hy+=1.3; else hy-=.8*raw(); if(S.weather==='dust')hy-=5; p.hy=clamp(p.hy+hy);
     /* health */
     let h=-R.hp; if(p.st<20)h-=1.6; else if(p.st>60)h+=1.4; if(!p.ail&&p.st>=20)h+=.8; if(p.mo<20)h-=1.2; if(rest)h+=1.8;
     if(starving){h-=8;p.why='hunger';p.st=clamp(p.st-6);p.mo=clamp(p.mo-6)} 
     if(drank==='alkali'&&!parched){h-=.5;p.st=clamp(p.st-1.2)}
     if(parched){h-=has('heat')?12:18;p.why='thirst';p.st=clamp(p.st-14);p.mo=clamp(p.mo-8)}
     if(cold){ let c=(S.weather==='blizzard'?8:S.weather==='snow'?3.5:2)*(1-clad*.8); if(trail().foot)c*=2.6; if(has('cold'))c*=.6; if(gear('bearcoat'))c*=.5; h-=c; if(c>1.5){p.why='cold'; if(Math.random()<.035*c*.5)sicken(p,'frost')} }
-    if(p.ail){ const a=AILS[p.ail.id]; h-=a.hp*(rest?.72:1)*(has('nurse')||has('medic')?.75:1); p.why=a.name; if(a.hp>3&&Math.random()<(has('medic')?.08:has('nurse')?.14:.2)){h-=a.hp*3;out.notes.push(`${p.name} took a bad turn in the night.`)} p.st=clamp(p.st-a.st*.5);
-      p.ail.left-=(rest?1.7:1)*(has('medic')?1.6:has('nurse')?1.3:1); if(p.ail.left<=0){out.notes.push(`${p.name} is over ${a.name}.`);p.ail=null} }
-    if(h<0&&p.trait==='stout')h*=.7;
+    if(p.ail){ const a=AILS[p.ail.id]; h-=a.hp*(rest?.72:1)*(has('nurse')||has('medic')?.75:1); p.why=a.name; if(a.hp>3&&Math.random()<(has('medic')?.08:has('nurse')?.14:tended?.165:.2)){h-=a.hp*3;out.notes.push(`${p.name} took a bad turn in the night.`)} p.st=clamp(p.st-a.st*.5);
+      p.ail.left-=(rest?1.7:1)*(has('medic')?1.6:has('nurse')?1.3:tended?1.15:1); if(p.ail.left<=0){out.notes.push(`${p.name} is over ${a.name}.`);p.ail=null} }
+    if(h<0&&p.trait==='stout')h*=.7; if(h<0&&p.perks.includes('resolve'))h*=.8;
     p.hp=clamp(p.hp+h);
     /* new sickness */
     if(!p.ail&&!parched&&Math.random()<risk*(p.trait==='frail'?1.6:1)*(S.refugees?.8:1)){ const id=drank==='foul'&&(S.leg?.cholera||Math.random()<.35)?'cholera':'dysentery'; if(sicken(p,id)){ p.bad=drank; out.notes.push(`${p.name} has ${AILS[id].name}, from the water.`) } }
@@ -227,7 +248,10 @@ function day(rest=false,hold=false){   // hold: a working day in one place (hunt
   if(S.leg&&S.leg.done>=S.leg.miles-.01&&alive().length){ out.arrived=true; S.node=S.leg.to; S.leg=null; S.night=false; S.src=node().wq||'clear'; fillKegs(S.src); S.grass=localGrass(); S.crossed=false; S.phase='stop'; note(`Reached ${node().name}.`); if(node().cache)S.food+=90 }
   return out;
 }
-function reap(out){ for(const p of alive()) if(p.hp<=0){ p.alive=false; out.deaths.push(p); S.graves.push({name:p.name,why:p.why||'exhaustion',d:S.date,near:S.leg?trail().nodes[S.leg.to].name:node().name}); note(`${p.name} died of ${p.why||'exhaustion'}.`); mood(-22) } return out }
+function reap(out){ for(const p of alive()) if(p.hp<=0){ p.alive=false; out.deaths.push(p); S.graves.push({name:p.name,why:p.why||'exhaustion',d:S.date,near:S.leg?trail().nodes[S.leg.to].name:node().name}); note(`${p.name} died of ${p.why||'exhaustion'}.`); mood(-22); grieve(p) } return out }
+/* in a family, a death is not one of the party. It is somebody's son. */
+function grieve(p){ if(S.kind!=='family'||!(p.kin||p.leader))return; const l=alive().find(x=>x.leader), wed=['wife','husband'].includes(p.rel); alive().filter(x=>x.kin||x.leader).forEach(x=>mood(-11,x)); if(wed&&l)mood(-12,l); if(p.leader&&spouse())mood(-12,spouse()); if(wed&&l&&S.persona==='widow')widowed() }
+function widowed(){ const l=S.party.find(p=>p.leader); if(l.perks.includes('resolve'))return; l.perks.push('resolve','oxen'); l.aim=clamp(l.aim+2,.5,10); l.mo=Math.max(l.mo,45) }
 
 function depart(ix){ const r=node().next[ix]; S.leg={...r,done:0}; S.seller=r.dry&&trail().year>=1849&&r.dry>=40&&Math.random()<.65?rnd(1,2.5):0; S.phase='road'; note(`Left ${node().name} for ${trail().nodes[r.to].name}.`) }
 const stuck = () => !trail().foot && S.oxen<1;

@@ -33,6 +33,7 @@ const EVENTS = [
 { id:'overload', w:9, on:()=>wagoned()&&weight()>2100, make(){ return { title:'Too much wagon', text:'The road is lined with what people thought they could not live without: anvils, stoves, a feather bed, a crate of law books. Your oxen are looking at you.', choices:[
   {t:'Dump 300 lb',do(){let n=300;for(const k of ['food','ammo']){const g=GOODS[k].lb,q=Math.min(S[k]-(k==='food'?200:60),n/g);if(q>0){S[k]-=Math.round(q);n-=q*g}}S.oxHp=clamp(S.oxHp+10);return 'The wagon rises on its springs. You feel lighter, and poorer.'}},
   ...(S.water>30?[{t:'Pour out half the water',sub:'Water is 8 lb a gallon',do(){const n=Math.round(S.water/2);S.water-=n;S.fill=0;return `${n} gallons go into the dust, and ${Math.round(n*8.34)} lb with them. The oxen watch you do it.`}}]:[]),
+  ...(S.goods?[{t:'Leave the furniture',sub:`${S.goods} lb, and hard feelings`,do(){S.goods=0;mood(-7);return 'The bedstead, the clock, the good chairs. You set them out by the road in the order they stood at home, and nobody can say why.'}}]:[]),
   {t:'Pull it all',do(){S.oxHp=clamp(S.oxHp-13);S.wagon=clamp(S.wagon-8);return 'They pull it. You can see what it costs them.'}}]}}},
 
 /* ---- shooting matters here ---- */
@@ -66,7 +67,7 @@ const EVENTS = [
 { id:'arm', w:5, on:()=>wagoned()&&well().length>0, make(){const v=pick(well());return { title:'Under the wheel', text:`${v.name} jumped from the tongue the way everyone does, forty times a day, and this time slipped.`, choices:[
   {t:'Set the arm properly',sub:'Costs a day',...check(has('medic')||has('nurse')?.9:.6,()=>{late(1);hurt(v,8,'an accident');return 'Bruised black from shoulder to wrist, but nothing broken after all.'},()=>{late(1);hurt(v,12,'an accident');sicken(v,'arm');return 'It is broken. You splint it with a wagon bow. No shooting for a while.'})},
   {t:'Bind it and roll on',do(){hurt(v,14,'an accident');sicken(v,'arm');return 'The arm is broken, and every rut says so.'}}]}}},
-{ id:'quarrel', w:7, on:()=>alive().length>2, make(){const a=other();const b=pick(alive().filter(p=>p!==a));return { title:'It started over coffee', text:`${a.name} and ${b.name} have not spoken since Tuesday, except through you.`, choices:[
+{ id:'quarrel', w:()=>S.kind==='company'?13:S.kind==='family'?4:7, on:()=>alive().length>2, make(){const a=other();const b=pick(alive().filter(p=>p!==a));return { title:'It started over coffee', text:`${a.name} and ${b.name} have not spoken since Tuesday, except through you.`, choices:[
   {t:'Make them share a night watch',...check(.6,()=>{mood(10,a);mood(10,b);return 'By morning they are laughing at something and will not say what.'},()=>{mood(-10,a);mood(-10,b);return 'By morning there is a black eye.'})},
   {t:`Take ${spare(a)}'s side`,do(){mood(8,a);mood(-14,b);return `${spare(b)} walks at the back of the train all day.`}},
   {t:'Dance it out',need:has('music')||gear('fiddle'),do(){mood(12);tire(4);return 'It is very hard to hate a person in the middle of a reel.'}}]}}},
@@ -75,7 +76,7 @@ const EVENTS = [
   {t:'Send out a search party',...check(has('scout')?.9:.6,()=>{tire(12);return 'Found, a mile off, walking very confidently in the wrong direction.'},()=>{tire(18);hurt(v,25,'exposure');return `You find ${spare(v)} at dawn, half frozen under a bank.`})},
   {t:'Wait for morning',...check(.5,()=>'Home by breakfast, embarrassed.',()=>{hurt(v,30,'exposure');mood(-6);return `A bad night alone. ${spare(v)} does not want to talk about it.`})}]}}},
 { id:'birth', w:2, on:()=>wagoned()&&S.day>20, make(){return { title:'Two lanterns, one wagon', text:'A woman in the next train is having a baby, early, and there is nobody with her who has seen it done.', choices:[
-  {t:'Stop and help',sub:'Costs a day',do(){late(1);mood(has('medic')||has('nurse')?16:9);S.food+=25;return has('medic')||has('nurse')?'A girl, loud and furious. They name her after your midwife and press 25 lb of flour on you.':'It is a long night and mostly you boil water. A boy. They give you 25 lb of flour and cannot stop smiling.'}},
+  {t:'Stop and help',sub:'Costs a day',do(){late(1);mood(has('medic')||has('nurse')?16:9);S.food+=25;return has('medic')||has('nurse')?'A girl, loud and furious. They name her after the one who caught her and press 25 lb of flour on you.':'It is a long night and mostly you boil water. A boy. They give you 25 lb of flour and cannot stop smiling.'}},
   {t:'Send medicine across',need:S.meds>0,do(){S.meds--;mood(4);return 'You hear it squall at dawn, a mile behind you.'}},
   {t:'Drive on',do(){mood(-9);return 'No one says anything. That is how you know.'}}]}}},
 { id:'mail', w:5, on:()=>S.day>12, make(){return { title:'The bone express', text:'Messages are penciled on a buffalo skull by the road. "Water bad 3 mi. Take left fork." And below, in another hand: "LIES."', choices:[
@@ -135,13 +136,39 @@ const EVENTS = [
 { id:'cachefox', w:9, on:()=>trail().foot&&S.food>30, make(){return { title:'Something has been at the packs', text:'A marten has chewed through the canvas in the night. The snow is all small neat tracks and flour.', choices:[
   {t:'Track it back and shoot it',need:S.ammo>0,sub:'Uses 1 ball',...check(aimOdds(.3,.06),()=>{S.ammo--;S.clothes++;return 'A good clean shot, and a warm collar for somebody.'},()=>{S.ammo--;lose('food',10,25);return 'You find only tracks, and lose the morning, and more flour.'})},
   {t:'Hang the packs higher',do(){const n=lose('food',6,16);return `${n} lb gone. You will hang them higher from now on.`}}]}}},
+/* ---- families and companies ---- */
+{ id:'widow', w:0, on:()=>false, make(){const h=spouse(), take=()=>{h.why='cholera';h.hp=0}; return { title:`${spare(h)}, in one afternoon`, text:`${h.name} was well at breakfast. By noon the cramps had him, and by four he did not know your name. It is cholera, and it does not take long. People have come over from the next wagon, and they are all looking at you.`, choices:[
+  {t:'Take up the whip yourself',do(){take();return 'Somebody offers to see you back to the States. You thank them. In the morning you are standing on the near side of the lead yoke, and the oxen, after some thought, go.'}},
+  {t:'Hire a driver, and go on',sub:'$30',need:S.cash>=30&&alive().length<=7,do(){take();S.cash-=30;let c;do{c=mkCompanion(false,true)}while(S.party.some(p=>p.name===c.name));Object.assign(c,{role:'teamster',perks:['oxen'],rel:'hired hand'});S.party.push(c);return `${c.name} has driven for two trains already and does not talk much, which suits everyone. You tell him where to stop. He stops there.`}}]}}},
+{ id:'turnback', w:14, on:()=>S.kind==='family'&&!!spouse()&&spouse().mo<48&&S.day>15, make(){const p=spouse();return { title:'After the others are asleep', text:`${p.name} asks how far it is back. Not to argue. Just to know the number.`, choices:[
+  {t:'Stay in camp tomorrow, and talk',sub:'Costs a day',do(){late(1);mood(18,p);mood(5);return 'You talk about the house, mostly. By evening you are talking about the next one.'}},
+  {t:'Promise there will be an orchard',...check(.35+p.mo*.007,()=>{mood(14,p);return `"Apples," says ${spare(p)}, after a while. "Not peaches." You agree to apples.`},()=>{mood(-9,p);return 'You have promised a number of things since April. It is a quiet night.'})},
+  {t:'Say it is farther back than on',do(){mood(-5,p);return 'It is not true yet. You both know that.'}}]}}},
+{ id:'boarders', w:5, on:()=>S.kind==='family'&&S.food>120&&S.day>8&&!bio('alkali','snow'), make(){const n=int(3,5),pay=n*3;return { title:'Hats in their hands', text:`${n} young men from the next camp have smelled your supper. They have been eating their own cooking since Missouri, and it shows. They would pay.`, choices:[
+  {t:`Feed them, and wash their shirts, for $${pay}`,sub:'Tiring',do(){S.food-=n*3;S.cash+=pay;tire(7);return 'They eat without speaking. One of them asks how you did the biscuits, and writes it down.'}},
+  {t:'Feed them for nothing',sub:`${n*3} lb of food`,do(){S.food-=n*3;mood(9);return 'Afterward they sing, not well, and one of them has to go and stand by the wagon for a while.'}},
+  {t:'Send them along',do(){mood(-2);return 'They thank you anyway.'}}]}}},
+{ id:'supper', w:()=>5+6*raw(), on:()=>S.kind==='company'&&S.day>6&&S.cash>=8&&!bio('alkali','snow'), make(){return { title:'Somebody else\'s kitchen', text:'A family is camped by the creek, with a line of white washing and a smell of dried-apple pie. Your own supper is a kind of paste.', choices:[
+  {t:'Pay for supper and a wash',sub:'$8',do(){S.cash-=8;mood(11);alive().forEach(p=>p.hy=clamp(p.hy+28));return 'You eat until it hurts. She charges by the shirt, and holds one of them up to the light for some time before naming a price.'}},
+  {t:'Chop wood, and ask how it is done',sub:'Tiring',do(){tire(8);S.learn=Math.min(100,S.learn+22);mood(3);return 'Less water, more patience, and scald the pot. None of you had thought of scalding the pot.'}},
+  {t:'Eat the paste',do(){mood(-3);return 'It has not improved by morning.'}}]}}},
+{ id:'letters', w:7, on:()=>S.day>14&&alive().some(p=>p.home), make(){const p=pick(alive().filter(p=>p.home));return { title:'A letter home', text:`${p.name} has ${p.home}, and has been writing the same page for a week. A party headed east will carry mail as far as the river, for a price.`, choices:[
+  {t:'Pay for the letter',sub:'$2',need:S.cash>=2,do(){S.cash-=2;mood(17,p);return `${spare(p)} reads it over once more and crosses out the part about the river.`}},
+  {t:'Sit up and help him finish it',need:p.f===false,do(){tire(3);mood(11,p);mood(2);return 'It comes out at four pages. He carries it in his shirt until the next fort.'}},
+  {t:'Let the riders go by',do(){mood(-10,p);return `${spare(p)} watches them until there is only dust.`}}]}}},
+{ id:'split', w:9, on:()=>S.kind==='company'&&!S.split&&wagoned()&&S.day>25&&!isDry()&&doubters().length===2&&alive().length>3&&doubters()[0].mo<62, make(){S.split=true;const ps=doubters(),[a,b]=ps,o=clamp(.25+(a.mo+b.mo)*.003+(has('luck')?.05:0),0,.9);return { title:'A motion to divide', text:`${a.name} and ${b.name} have called a meeting. They want their share of everything, and to go on without you. The articles of the company, which all of you signed in Missouri, say they can.`, choices:[
+  {t:'Divide it fairly, and shake hands',do(){const t=splitOff(ps);mood(6);return `${t}, and pack them on a cart made from half of nothing. It is quieter at supper, and there is less of it.`}},
+  {t:'Argue for keeping together',...check(o,()=>{ps.forEach(p=>mood(18,p));return 'You talk about the desert, and what two people can carry across it. The motion fails, three to two. One of them voted against himself.'},()=>`The motion carries. ${splitOff(ps)}.`)},
+  {t:'Buy back their good humor',sub:'$40',need:S.cash>=40,do(){S.cash-=40;ps.forEach(p=>mood(25,p));return 'Twenty dollars each. They are partners again by noon.'}}]}}},
 ];
 
+const weigh=e=>typeof e.w==='function'?e.w():e.w;
 function rollEvent(){
+  if(S.persona==='widow'&&S.leg&&S.day>=S.widowDay&&!isDry()&&S.party.some(p=>p.doomed&&p.alive)){ const e=EVENTS.find(e=>e.id==='widow'); return {id:e.id,...e.make()} }
   const base=S.leg&&S.leg.miles<60?.3:.2;
   if(Math.random()>base) return null;
   const ok=EVENTS.filter(e=>!S.recent.includes(e.id)&&e.on()); if(!ok.length)return null;
-  let r=rnd(ok.reduce((s,e)=>s+e.w,0)); const e=ok.find(e=>(r-=e.w)<0)||ok[0];
+  let r=rnd(ok.reduce((s,e)=>s+weigh(e),0)); const e=ok.find(e=>(r-=weigh(e))<0)||ok[0];
   S.recent.push(e.id); if(S.recent.length>9)S.recent.shift();
   return {id:e.id,...e.make()};
 }
