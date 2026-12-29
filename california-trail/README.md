@@ -16,4 +16,6 @@ Saves live in `localStorage`, plus a private cloud copy when it runs as a claude
 
 Water: `WATER` and `LAND` in `data.js` set quality, sickness, how often the road passes water, and fuel. `sourceAt()`, `fillKegs()` and `day()` in `core.js` apply them.
 
+Grass: `localGrass()`, `HABIT`, `HERD` and `oxDrain()` in `core.js`. Camp choice: `campDue()`, `campOptions()` and `chooseCamp()`. People coming and going: `JOINERS` and `LEAVERS` in `data.js`, `folk()`, `join()` and `part()` in `core.js`.
+
 **Common changes.** Difficulty: `PACE`, `RATION` and `day()` in `core.js`, `AILS` in `data.js`. Rifle feel: `sway`, `relTime`, `drop` and `drift` in `hunt.js`. New event: add an entry to `EVENTS`. New trail: add an entry to `TRAILS`; stops are linked by `next`.

@@ -23,10 +23,10 @@ const EVENTS = [
   {t:'Dose him with bacon fat and vinegar',sub:'10 lb of food',need:S.food>10,...check(has('oxen')?.88:.58,()=>{S.food-=10;return 'It is a disgusting business and it works. He is grazing by dark.'},()=>{S.food-=10;S.oxen--;mood(-3);return 'He goes down in the night. The others low at the place for an hour.'})},
   {t:'Butcher him now',sub:'Lose the ox, gain meat',do(){S.oxen--;S.meat+=180;mood(-4);return 'He pulled you all this way. You eat him, and no one jokes about it. 180 lb of meat.'}},
   {t:'Rest the team a day',do(){late(1);return roll(.6)?'A day of grass and shade, and he is on his feet.':(S.oxen--,'He dies anyway, in the shade, with grass in his mouth.')}}]}}},
-{ id:'strayed', w:6, on:()=>wagoned()&&S.oxen>2, make(){ return { title:'The picket line is empty', text:'The oxen wandered in the night. The tracks fan out toward some willows a long way off.', choices:[
+{ id:'strayed', w:6, on:()=>wagoned()&&S.oxen>2&&S.herd!==2, make(){ return { title:'The picket line is empty', text:'The oxen wandered in the night. The tracks fan out toward some willows a long way off.', choices:[
   {t:'Spend the day finding them all',do(){late(1);return has('scout')?'Your scout reads the ground like a newspaper. All of them, by noon.':'You find the last one at sundown, up to his belly in a creek, very pleased with himself.'}},
   {t:'Take what you can catch in an hour',...check(has('scout')||has('oxen')?.75:.45,()=>'Luck. They had not gone far.',()=>{S.oxen--;return 'You are one ox short, and you go on.'})}]}}},
-{ id:'grass', w:6, on:()=>wagoned()&&bio('plains','high','basin'), make(){ return { title:'Eaten to the root', text:'Hundreds of teams have been through ahead of you. The ground by the road is bare as a table.', choices:[
+{ id:'grass', w:9, on:()=>wagoned()&&S.grass<.4&&bio('plains','high','basin','prairie'), make(){ return { title:'Eaten to the root', text:'Hundreds of teams have been through ahead of you. The ground by the road is bare as a table.', choices:[
   {t:'Drive the stock two miles off to graze',sub:'Tiring, and slow',do(){tire(10);S.oxHp=clamp(S.oxHp+12);return 'You stand guard in the dark and listen to them tear up grass. A good sound.'}},
   {t:'Peel cottonwood bark for them',do(){tire(4);S.oxHp=clamp(S.oxHp+3);return 'They eat it without enthusiasm.'}},
   {t:'Push on and hope',...check(.4,()=>{S.oxHp=clamp(S.oxHp+8);return 'Around the next bend there is a meadow nobody found.'},()=>{S.oxHp=clamp(S.oxHp-14);return 'There is no better grass. There is no grass.'})}]}}},

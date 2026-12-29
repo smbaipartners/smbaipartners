@@ -54,7 +54,7 @@ const Scene = {
       R(fx-5,y,11,2,'#4a2c1a'); for(let i=0;i<5;i++){ const h=4+hash(i+Math.floor(this.t*8))*7; R(fx-4+i*2,y-h,2,h,i%2?'#ffb53a':'#ff6a1f') } R(fx-1,y-5,2,5,'#fff0a8') }
     if(!this.foot) this.wagon(cx-46,y,N,bob);
     if(!this.foot){ const n=Math.min(6,this.oxen); for(let i=0;i<n;i++){ const col=Math.floor(i/2), back=i%2===0; if(this.camp)this.ox(cx+W*.36+i*15-(i%2)*4,y-8+(i%3)*4,N,i,false); else this.ox(cx+8+col*31+(back?4:0),y-(back?5:0),N,i,true) } if(n&&!this.camp)R(cx-4,y-9,n>4?86:n>2?56:26,1,N('#5a3b25',0)) }
-    const ps=this.party; ps.forEach((p,i)=>{ let x,yy=y+4; if(this.camp){ x=W*.6+[-26,-15,14,24,34][i%5]; yy=y+[1,5,5,1,6][i%5] } else if(this.foot)x=cx+30-i*17; else x=cx-66-i*13+(i===0?W*.0+186*0:0); this.walker(x,yy,p,i,N) });
+    const ps=this.party; ps.forEach((p,i)=>{ let x,yy=y+4; if(this.camp){ x=W*.6+[-26,-15,14,24,34,-37,45][i%7]; yy=y+[1,5,5,1,6,3,4][i%7] } else if(this.foot)x=cx+30-i*17; else x=cx-66-i*13+(i===0?W*.0+186*0:0); this.walker(x,yy,p,i,N) });
     if(!this.camp&&this.refugees)for(let i=0;i<Math.min(8,this.refugees);i++)this.walker(cx+30-(ps.length+i)*17,y+4,{look:{skin:'#e3b184',hair:'#4a2c18',hat:i%2?'scarf':'none',cloth:['#6d6a78','#7a5c4a','#56606e'][i%3]},small:i%3!==0},i+7,N);
   },
   walker(x,y,p,i,N){ const k=p.look||{}, R=(a,b,w,h,c)=>this.R(x+a,y+b,w,h,N(c,0)), step=this.moving&&!calm?Math.sin(this.wheel*3+i*1.7):0, s=p.small?-4:0, sick=p.ail||p.hp<30;

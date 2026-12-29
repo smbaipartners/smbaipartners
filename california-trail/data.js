@@ -121,6 +121,21 @@ const LAND = {
   prairie:{wet:.97,fuel:1.2}, plains:{wet:.99,fuel:.55}, high:{wet:.85,fuel:.85}, mountain:{wet:.98,fuel:1.7}, basin:{wet:.97,fuel:.6},
   alkali:{wet:.12,fuel:0}, sonora:{wet:.72,fuel:.5}, sierra:{wet:.98,fuel:1.7}, valley:{wet:.95,fuel:1.5}, snow:{wet:1,fuel:1.6},
 };
+/* grass near a stop, by the kind of place. Forts and towns are grazed bare. */
+const STOPGRASS = {fort:.4,town:.45,pueblo:.45,river:.75,springs:.95,marsh:.8,camp:.35,peak:.35,pass:.6,chimney:.55,dome:.6,spires:.6};
+/* people who ask to join at forts and towns. deal: what they bring or want */
+const JOINERS = [
+  {deal:'pays',text:'Their company broke up in an argument over Sundays. They will pay for a place.'},
+  {deal:'food',text:'Buried a partner last week. They have a full flour barrel and nobody to share it with.'},
+  {deal:'ox',text:'Their wagon burned. One ox is left, and they are not leaving without it.'},
+  {deal:'wage',text:'They know their trade, and will hire on for wages paid in advance.'},
+  {deal:'none',text:'They have walked this far on other people\'s bread. They have nothing to offer but work.'},
+  {deal:'none',text:'Just out of the fort hospital, and the train they came with is three weeks gone.'},
+];
+const LEAVERS = {
+  low:['has had enough. There is a party going back to the States in the morning.','says it quietly, after supper: this was your dream, and never theirs.'],
+  work:['has been offered steady work here, with a roof.','has met some cousins from home, whose wagon has room.','has heard of an easier road, and wants to try it.'],
+};
 const AILS = {
   cholera:{name:'cholera',hp:19,st:18,days:4}, dysentery:{name:'dysentery',hp:9,st:10,days:7},
   fever:{name:'mountain fever',hp:8,st:10,days:7}, measles:{name:'measles',hp:6,st:8,days:9},

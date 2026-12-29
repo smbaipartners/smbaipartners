@@ -26,7 +26,7 @@ const dateStr = (d=S.date) => new Date(d).toLocaleDateString('en-US',{month:'lon
 const isSnowSeason = () => { const sn=trail().snow; return sn ? S.date >= Date.UTC(trail().year,sn[0]-1,sn[1]) : false };
 const FILL=[.33,.66,1];
 const waterCap = () => trail().foot ? 2.5*Math.max(1,alive().length) : 70 + (up('keg')?40:0) + (gear('barrel')?50:0);
-const weight = () => Object.entries(GOODS).reduce((s,[k,g])=>s+g.lb*S[k],0) + S.meat + S.pelts.length*6 + S.water*8.34 + S.fuel*5;
+const weight = () => Object.entries(GOODS).reduce((s,[k,g])=>s+g.lb*S[k],0) + S.meat + S.pelts.length*6 + S.water*8.34 + S.fuel*5 + S.hay*70;
 const capacity = () => trail().foot ? 90*Math.max(1,alive().length) : 2500;
 
 function mkPerson(o){ return Object.assign({hp:100,st:100,mo:85,hy:90,ail:null,alive:true,perks:[],aim:3},o) }
@@ -49,10 +49,10 @@ function newRun({trailId,personaId,companions,gearIds,dateIx=0,leaderName}){
     stats:{shots:0,hits:0,clean:0,long:0,fish:0,bigFish:0,meat:0},phase:'shop',crossed:false,huntDay:-9,fishDay:-9,matchAt:null}; upgradeSave(S);
   if(t.foot){ S.cash=Math.min(S.cash,260); S.meds=1; }
   if(gear('chest')) S.meds+=5;
-  S.water=waterCap()*FILL[S.fill]; S.src=node().wq||'clear'; S.wq=S.src; note(`Set out from ${node().name}.`); return S;
+  S.water=waterCap()*FILL[S.fill]; S.src=node().wq||'clear'; S.wq=S.src; S.grass=localGrass(); note(`Set out from ${node().name}.`); return S;
 }
 /* fields added since the first version, so older saves still load */
-function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[]}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; return s }
+function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[],grass:.6,hay:0,habit:1,herd:1,left:[],campDay:0}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; return s }
 function note(t){ S.log.unshift({d:S.date,t}); if(S.log.length>80)S.log.pop() }
 
 /* ---------- people ---------- */
@@ -91,13 +91,53 @@ const RATION=[{n:'Bare bones',lb:1.2,hp:2.2,mo:-3},{n:'Meager',lb:1.9,hp:.2,mo:-
 function milesPerDay(){
   if(trail().foot){ let m=[7,10,13][S.pace]*(biomeId()==='snow'?.75:1.4); if(S.weather==='blizzard')m*=.3; if(S.weather==='snow')m*=.7; if(S.refugees)m*=.82; if(weight()>capacity())m*=.6; return m }
   let m=PACE[S.pace].mi*(biome().speed+1)/2;
-  m*=clamp(.3+S.oxen*.175,0,1.12)*(.55+.45*S.oxHp/100)*(.8+.2*S.wagon/100);
+  m*=HABIT[S.habit].mi*clamp(.3+S.oxen*.175,0,1.12)*(.55+.45*S.oxHp/100)*(.8+.2*S.wagon/100);
   if(weight()>2100)m*=.92; if(weight()>2500)m*=.75;
   m*=({rain:.8,storm:.5,snow:.55,blizzard:.2,dust:.6,fog:.85,hot:.94})[S.weather]||1;
   if(has('wayfinder'))m*=1.1; else if(has('scout'))m*=1.05; if(S.boil&&S.fuel>=1)m*=.93; return S.oxen<1?0:m;
 }
 const eats = p => (p.trait==='light'?.8:p.trait==='hearty'?1.2:1);
 function foodPerDay(){ let n=alive().reduce((s,p)=>s+eats(p),0)*RATION[S.rations].lb+S.refugees*1.1; if(biomeId()==='snow')n*=1.3; if(has('cook'))n*=.88; if(gear('oven'))n*=.9; return n }
+/* ---------- grass: what the oxen run on. It depends on the country, the season, and who came through before you ---------- */
+const grassWord=g=>g<.1?'none':g<.32?'thin':g<.55?'fair':g<.8?'good':'rich';
+function season(b){ const d=new Date(S.date), m=d.getUTCMonth()+d.getUTCDate()/31, pts=['sonora','valley'].includes(b)?[[0,.8],[2,1],[4,1],[6,.6],[9,.5],[12,.8]]:[[0,.2],[3,.3],[4.8,1],[7,1],[9.5,.6],[11,.25],[12,.2]];
+  for(let i=1;i<pts.length;i++)if(m<=pts[i][0]){ const [a,x]=pts[i-1],[c,y]=pts[i]; return x+(y-x)*(m-a)/(c-a) } return .3 }
+function crowd(){ if(trail().id!=='gold')return .95; const m=new Date(S.date-S.day*DAY).getUTCMonth(), e=new Date(S.date-S.day*DAY).getUTCDate(); return m<3||m===3&&e<20?1:m<4||m===4&&e<12?.85:.7 }
+const localGrass=()=>{ const b=biomeId(), base=S.leg?BIOMES[b].grass:Math.max(.05,STOPGRASS[node().art]??.55); return clamp(base*season(b)*crowd()*rnd(.65,1.3),0,1) };
+const HABIT=[{n:'Drive till dark',mi:1.08,g:.75,st:-1.2},{n:'Balanced',mi:1,g:1,st:0},{n:'Stop early for grass',mi:.88,g:1.3,st:1.5}];
+const HERD=[{n:'Loose',g:1.2,st:0,lose:.009},{n:'Loose, with a guard',g:1.1,st:-1,lose:.0015},{n:'Picketed close',g:.75,st:0,lose:0}];
+const grazing=()=>clamp(S.grass*HABIT[S.habit].g*HERD[S.herd].g,0,1.1);
+/* vigor lost per day on the road; negative means the team is gaining */
+function oxDrain(graze,rest,eff){ let o=rest?-9*graze-.5:eff*.42+.8-graze*3.7+(weight()>2100?1.2:0); if(S.oxen<4&&!rest)o+=1.5; if(has('oxen')&&o>0)o*=.55; return o }
+const canCutHay=()=>S.grass>=.45&&S.hay<4&&S.hayDay!==S.day&&S.oxen>0;
+function cutHay(){ S.hayDay=S.day; S.slow=.5; tire(7); S.hay=Math.min(4,S.hay+2); note('Cut hay for the road ahead.'); return 'You cut with knives and one good scythe, and tie it in blankets. Two days of feed, riding on top of the load.' }
+
+/* ---------- choosing a camp ---------- */
+function campOptions(){ const b=biomeId(), L=LAND[b], sure=has('scout'), wet=p=>Math.random()<p?(sourceAt({...S.leg,dry:0},S.leg.done,[0,rnd(),rnd()])||'clear'):null, far=Math.round(rnd(4,7)), off=Math.round(rnd(2,4)), trees=L.fuel>=1;
+  const mk=(id,t,text,mi,g,q,fuel,safe,known)=>({id,t,text,mi,g:clamp(g,0,1),q,fuel:clamp(fuel,0,1),safe:clamp(safe,.05,.97),known});
+  return [
+    mk('here','Camp here, on the road',pick(['A trampled flat with other trains\' fires already lit.','The ground is worn smooth. Somebody\'s broken chair has been left as a kind of courtesy.']),0,S.grass*rnd(.45,.85),S.src,L.fuel*rnd(.2,.6),rnd(.75,.95),true),
+    mk('on',`Push on ${far} miles`,trees?'There is a line of trees ahead, blue with distance. Trees usually mean water.':'There is a dark line on the land ahead. It could be a creek. It could be a shadow.',far,rnd(.1,1)*Math.max(.35,season(b)),wet(.72),L.fuel*rnd(.3,1),rnd(.5,.9),sure),
+    mk('off',`Turn off to a side draw, ${off} miles`,'No tracks go in, and nobody else is camped there. You can decide what that means.',-off,S.grass+rnd(.25,.55),wet(.8),L.fuel*rnd(.6,1.2),rnd(.3,.7),true)] }
+function chooseCamp(o){ S.campDay=S.day; const out=[]; S.leg.done=clamp(S.leg.done+Math.max(0,o.mi),0,S.leg.miles-1); if(o.mi<0)S.slow=Math.min(S.slow,1+o.mi/14);
+  if(o.id==='on')tire(6); else alive().forEach(p=>p.st=clamp(p.st+3));
+  S.grass=o.g; const d=Math.round((o.g-.38)*20); S.oxHp=clamp(S.oxHp+d); out.push(d>6?'The oxen graze till they are round as barrels.':d>0?'The oxen find enough.':'The oxen stand about, nosing at dirt.');
+  S.fuel=clamp(S.fuel+o.fuel*2.5,0,10); if(o.q){ S.src=o.q; fillKegs(o.q); out.push(`The water is ${WATER[seems(o.q)].name}.`) } else { S.src=null; S.water=Math.max(0,S.water-peopleWater()*.5); out.push('There is no water, so supper comes out of the kegs.') }
+  let trouble=null; if(Math.random()>o.safe&&Math.random()<.42*(S.herd===1?.6:1)){ const t=Math.random(); if(t<.45&&S.ammo>=4&&S.oxen>1)trouble='wolves'; else if(t<.75&&S.oxen>3&&S.herd!==2){ S.oxen--; mood(-4); out.push('In the morning you are one ox short, and the tracks go up over the rocks.') } else { const n=Math.floor(Math.min(S.food,rnd(15,45))); S.food-=n; out.push(`Something got into the wagon overnight. ${n} lb of food is gone.`) } }
+  else mood(o.safe>.7?1:2);
+  note(o.id==='off'?'Camped off the road.':o.id==='on'?'Pushed on to camp.':'Camped by the road.'); return {text:out.join(' '),trouble} }
+const campDue=()=>!!S.leg&&!trail().foot&&!isDry()&&S.leg.biome!=='alkali'&&S.leg.miles-S.leg.done>16&&S.day-S.campDay>=4&&Math.random()<(S.oxHp<45?.5:.28);
+
+/* ---------- people coming and going at forts and towns ---------- */
+const MAXPARTY=7;
+function folk(){ if(S.folk?.n===S.node)return S.folk; const F=S.folk={n:S.node,join:[],leave:null}; if(!node().shop||S.day<1||trail().foot)return F;
+  const n=pick([0,1,1,2,2,3]), names=new Set(S.party.map(p=>p.name)); while(F.join.length<n){ const c=mkCompanion(); if(names.has(c.name))continue; names.add(c.name); const j=pick(JOINERS); Object.assign(c,{hp:Math.round(rnd(60,98)),st:Math.round(rnd(50,95)),mo:Math.round(rnd(50,85)),hy:Math.round(rnd(35,80))}); if(j.deal==='wage')c.aim=clamp(c.aim+1.5,0,9); F.join.push({p:c,text:j.text,deal:j.deal,amt:j.deal==='pays'?int(20,45):j.deal==='food'?int(8,14)*10:j.deal==='wage'?int(20,35):0}) }
+  const c=alive().filter(p=>!p.leader), sad=c.filter(p=>p.mo<38).sort((a,b)=>a.mo-b.mo)[0]; if(sad&&Math.random()<.75)F.leave={name:sad.name,why:'low',text:pick(LEAVERS.low)}; else if(c.length>2&&Math.random()<.14){ const p=pick(c); F.leave={name:p.name,why:'work',text:pick(LEAVERS.work)} }
+  return F }
+function join(j){ const F=S.folk; F.join=F.join.filter(x=>x!==j); if(j.deal==='pays')S.cash+=j.amt; if(j.deal==='food')S.food+=j.amt; if(j.deal==='ox')S.oxen++; if(j.deal==='wage')S.cash-=j.amt; S.party.push(j.p); note(`${j.p.name} joined at ${node().name.split(',')[0]}.`); return j.p }
+function part(p,why){ const sick=!!p.ail||p.hp<40; S.party=S.party.filter(x=>x!==p); S.hunter=undefined; S.left.push({name:p.name,near:node().name.split(',')[0],why,sick}); mood(why==='left'?(sick?-9:-6):-3); note(`${p.name} stayed behind at ${node().name.split(',')[0]}.`) }
+const persuadeOdds=p=>.22+p.mo*.006+(has('luck')?.05:0);
+
 /* ---------- water ---------- */
 const thirst=n=>n*(S.night?.62:1)*(S.weather==='hot'?1.2:1)*(has('heat')?.67:1);
 const peopleWater=()=>thirst((alive().length+S.refugees)*1.2), oxWater=()=>thirst(S.oxen*2.1);
@@ -152,13 +192,15 @@ function day(rest=false,hold=false){   // hold: a working day in one place (hunt
   /* oxen + wagon */
   if(!trail().foot){
     let w=rest?0:P.st*.18+(weight()>2100?.8:0)+(1-biome().speed)*1.5; if(up('tires'))w*=.6; if(S.weather==='storm')w+=.6; S.wagon=clamp(S.wagon-w);
-    let o=rest?-9*biome().grass-1:(P.st*.42+1-biome().grass*3.2+(weight()>2100?1.2:0)); if(S.oxen<4&&!rest)o+=1.5;
-    if(has('oxen')&&o>0)o*=.55; if(oxParched)o+=has('heat')?12:19; if(src==='alkali')o+=has('water')?1:2.5; if(S.weather==='blizzard')o+=8; S.oxHp=clamp(S.oxHp-o);
+    /* a team that stays put eats the place down */
+    S.grass=rest||hold?S.grass*.82:dry?0:localGrass(); let graze=grazing(); if(graze<.22&&S.hay>=1&&S.oxen){ S.hay--; graze=.8; if(!S.hay)out.notes.push('That was the last of the hay.') }
+    let o=oxDrain(graze,rest,P.st); if(S.oxen>3&&!hold&&Math.random()<HERD[S.herd].lose){ S.oxen--; out.notes.push('An ox strayed in the night, and you could not find it.') }
+    if(oxParched)o+=has('heat')?12:19; if(src==='alkali')o+=has('water')?1:2.5; if(S.weather==='blizzard')o+=8; S.oxHp=clamp(S.oxHp-o);
     if(S.oxHp<22&&S.oxen>0&&Math.random()<.4){ S.oxen--; S.oxHp=clamp(S.oxHp+14); out.notes.push('An ox lay down in the yoke and would not get up.'); note('Lost an ox to exhaustion.'); mood(-4) }
   }
   for(const p of alive()){
     /* stamina, morale, hygiene */
-    let st=rest?11:-P.st*(P.st>0?clamp(p.st/55,.25,1.3):1); if(S.rations===2)st+=2; if(S.rations===0)st-=3; if(p.trait==='hearty')st+=1.5; if(p.trait==='tireless'&&st<0)st*=.6; if(up('springs')&&!rest)st+=1.5; if(hot)st-=has('heat')?1:2.5; if(trail().foot&&!rest)st-=1.5;
+    let st=trail().foot||rest?0:HABIT[S.habit].st+HERD[S.herd].st; st+=rest?11:-P.st*(P.st>0?clamp(p.st/55,.25,1.3):1); if(S.rations===2)st+=2; if(S.rations===0)st-=3; if(p.trait==='hearty')st+=1.5; if(p.trait==='tireless'&&st<0)st*=.6; if(up('springs')&&!rest)st+=1.5; if(hot)st-=has('heat')?1:2.5; if(trail().foot&&!rest)st-=1.5;
     p.st=clamp(p.st+st+1.2);
     let mo=R.mo+(rest?4:-.7)+(p.trait==='cheerful'?1.2:p.trait==='gloomy'?-1:0)+(has('music')?1.2:0)+(gear('fiddle')?.8:0)-(['rain','storm','blizzard','dust'].includes(S.weather)?1.8:0)-(p.hy<30?1:0);
     p.mo=clamp(p.mo+mo);
@@ -182,7 +224,7 @@ function day(rest=false,hold=false){   // hold: a working day in one place (hunt
   if(starving)out.notes.push('There is nothing left to eat.');
   if(parched)out.notes.push('The water is gone.'); else if(oxParched&&S.oxDry)out.notes.push('There is not enough water left for the oxen.');
   reap(out);
-  if(S.leg&&S.leg.done>=S.leg.miles-.01&&alive().length){ out.arrived=true; S.node=S.leg.to; S.leg=null; S.night=false; S.src=node().wq||'clear'; fillKegs(S.src); S.crossed=false; S.phase='stop'; note(`Reached ${node().name}.`); if(node().cache)S.food+=90 }
+  if(S.leg&&S.leg.done>=S.leg.miles-.01&&alive().length){ out.arrived=true; S.node=S.leg.to; S.leg=null; S.night=false; S.src=node().wq||'clear'; fillKegs(S.src); S.grass=localGrass(); S.crossed=false; S.phase='stop'; note(`Reached ${node().name}.`); if(node().cache)S.food+=90 }
   return out;
 }
 function reap(out){ for(const p of alive()) if(p.hp<=0){ p.alive=false; out.deaths.push(p); S.graves.push({name:p.name,why:p.why||'exhaustion',d:S.date,near:S.leg?trail().nodes[S.leg.to].name:node().name}); note(`${p.name} died of ${p.why||'exhaustion'}.`); mood(-22) } return out }
