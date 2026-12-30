@@ -74,3 +74,7 @@ table{border-collapse:collapse;width:100%;max-width:640px;margin-top:8px}td,th{t
 }
 @media(max-height:620px) and (min-width:821px){#app{grid-template-rows:minmax(130px,34%) minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){#toast{visibility:hidden;transition:none}}
+
+.rigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;max-width:720px;margin:8px 0 20px}.rigs .card img{width:100%;max-width:186px;height:auto;aspect-ratio:31/18;display:block;margin:0 0 6px;image-rendering:pixelated}
+.haggle{max-width:720px;margin:10px 0 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}.haggle p{flex:1 1 100%;margin:0}.haggle .btn small{display:block;font-weight:400}.ok{color:#8fe0b0}
+@media(max-width:620px){.rigs{grid-template-columns:1fr}.rigs .card{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:12px}.rigs .card img{grid-row:1/span 4;margin:0}.rigs .card>:not(img){grid-column:2}.haggle .btn{flex:1 1 100%}}

@@ -88,19 +88,23 @@ function drawPerson(c,p,i,x,y,s,ph,pose,dir=1){ const k=p.look||{},sick=!!(p.ail
 
 /* ---------- the wagon, also 18 pixels to the yard ---------- */
 const Wagon = {
-  body(){ return Sprites.get('wagonbody',()=>{ const P=new Pix(92,62),X=x=>Math.round((x+2.35)*18),Y=y=>58-Math.round(y*18),W=ramp('#8a5c3a'),B=ramp('#2f8f95'),K=['#fffaf0','#f6e8cc','#dcc5a4','#b2937f','#86677000'].map(k=>k.slice(0,7));
+  /* the three wagons: length, height of the cover, how far its ends flare, the box color, wheel size */
+  KIND:{light:{l:.8,top:2.6,fl:.1,box:'#a5743f',wh:.92},farm:{l:1,top:2.86,fl:.16,box:'#2f8f95',wh:1},big:{l:1.24,top:3.05,fl:.46,box:'#3f62a8',wh:1.08}},
+  body(kind){ const T=this.KIND[kind]; return Sprites.get('wagonbody'+kind,()=>{ const P=new Pix(Math.round(92*T.l)+6,74),X=x=>Math.round((x+2.35)*18*T.l),Y=y=>70-Math.round(y*18),W=ramp('#8a5c3a'),B=ramp(T.box),K=['#fffaf0','#f6e8cc','#dcc5a4','#b2937f','#86677000'].map(k=>k.slice(0,7));
     P.rect(X(-1.4),Y(.66),X(2.4)-X(-1.4),2,W[2]); P.rect(X(-1.35),Y(.92),8,6,W[2]);P.rect(X(1.05),Y(.92),8,6,W[2]);
     // the cover, hoop by hoop
-    const x0=X(-1.95),x1=X(1.98),w=x1-x0,yb=Y(1.42); for(let x=0;x<=w;x++){ const u=x/w,f=Math.pow(Math.abs(u-.5)*2,3),hoop=(u*5)%1,top=Y(2.86+f*.16)+Math.round(Math.sin(hoop*Math.PI)*1.6); for(let y=top;y<yb;y++){ const v=(yb-y)/(yb-top),in_=v<.35?Math.round((1-v/.35)*3):0; if(x<in_||x>w-in_)continue; let l=v>.86?0:v>.45?1:v>.16?2:3; const d=bay(x,y)*.9; l=clamp(Math.round((v>.9?-.3:v>.6?.55:v>.3?1.4:2.3)+d*.8+(hoop<.08||hoop>.94?.9:hoop<.22?-.35:0)+(u>.8?.35:0)),0,3); P.set(x0+x,y,K[l]) } }
+    const x0=X(-1.95),x1=X(1.98),w=x1-x0,yb=Y(1.42); for(let x=0;x<=w;x++){ const u=x/w,f=Math.pow(Math.abs(u-.5)*2,3),hoop=(u*Math.round(5*T.l))%1,top=Y(T.top+f*T.fl)+Math.round(Math.sin(hoop*Math.PI)*1.6); for(let y=top;y<yb;y++){ const v=(yb-y)/(yb-top),in_=v<.35?Math.round((1-v/.35)*3):0; if(x<in_||x>w-in_)continue; let l=v>.86?0:v>.45?1:v>.16?2:3; const d=bay(x,y)*.9; l=clamp(Math.round((v>.9?-.3:v>.6?.55:v>.3?1.4:2.3)+d*.8+(hoop<.08||hoop>.94?.9:hoop<.22?-.35:0)+(u>.8?.35:0)),0,3); P.set(x0+x,y,K[l]) } }
     // the open front, with a drawstring pucker
-    for(let y=Y(2.78);y<yb-1;y++){const v=(y-Y(2.78))/(yb-Y(2.78)),q=Math.round(Math.sin(v*Math.PI)*6);P.rect(x1-q-1,y,q,1,v<.5?'#3a2234':'#291726')}
+    for(let y=Y(T.top-.08);y<yb-1;y++){const v=(y-Y(T.top-.08))/(yb-Y(T.top-.08)),q=Math.round(Math.sin(v*Math.PI)*6);P.rect(x1-q-1,y,q,1,v<.5?'#3a2234':'#291726')}
     // the box
     P.rect(X(-1.78),Y(1.44),X(1.88)-X(-1.78),10,B[1]);P.rect(X(-1.78),Y(1.44),X(1.88)-X(-1.78),1,B[0]);P.rect(X(-1.78),Y(1.44)+4,X(1.88)-X(-1.78),1,B[2]);P.rect(X(-1.78),Y(1.44)+7,X(1.88)-X(-1.78),1,B[2]);P.rect(X(-1.78),Y(1.44)+9,X(1.88)-X(-1.78),1,B[3]); for(const x of [-1.78,-.7,.6,1.8])P.rect(X(x),Y(1.5),2,11,B[3]); for(let i=0;i<8;i++)P.rect(X(-1.55+i*.46),yb-1,1,3,'#7a5a44'); P.rect(X(1.88),Y(1.1),6,2,W[1]);P.rect(X(1.88),Y(1.1)+2,6,1,W[3]);
     // water barrel, bucket
     const bx=X(-.3),by=Y(1.4),R=ramp('#b57a42');P.rect(bx,by,9,12,R[1]);P.rect(bx-1,by+3,11,6,R[1]);P.rect(bx,by,2,12,R[0]);P.rect(bx+7,by,2,12,R[2]);P.rect(bx+9,by+3,1,6,R[3]);for(const y of [2,9])P.rect(bx-1,by+y,11,1,'#4a4356'); P.rect(X(-2.05),Y(1.0),5,5,'#8f8ca4');P.rect(X(-2.05)+3,Y(1.0),2,5,'#5c5872');P.rect(X(-2.05)+1,Y(1.0)-3,1,3,'#3d3a4c');P.rect(X(-2.05)+3,Y(1.0)-3,1,3,'#3d3a4c');
-    P.outline(); return P.canvas(X(0),58,1) }) },
+    P.outline(); return P.canvas(X(0),70,1) }) },
   wheel(R,n,dim){ return Sprites.get('wheel'+R+'_'+n+dim,()=>{ const P=new Pix(R*2+5,R*2+5),m=R+2,a0=n/4*Math.PI/5,W=dim?ramp(mix('#c4553a','#1c1024',.6)):ramp('#cf5b3c'); for(let i=0;i<10;i++){const a=a0+i/10*6.283;P.line(m,m,m+Math.cos(a)*(R-1),m+Math.sin(a)*(R-1),W[Math.sin(a)*.8+Math.cos(a)*.5>0?2:1],1)} for(let y=0;y<P.h;y++)for(let x=0;x<P.w;x++){const d=Math.hypot(x-m,y-m);if(d<R+.4&&d>R-.6)P.set(x,y,dim?'#2c2434':'#5b566c');else if(d<=R-.6&&d>R-2.4)P.set(x,y,x+y<m*2?W[1]:W[2])} P.disc(m,m,2,W[3]);P.rect(m-1,m-1,2,2,dim?W[1]:'#e8b060'); P.outline(); return P.canvas(m,m,1) }) },
-  draw(c,x,y,s,rot,bob){ softShadow(c,x,y,50,4,.5); const wh=(wx,r,dy,dim)=>{const R=Math.round(r*18),n=((Math.floor(rot/r/(Math.PI/20))%4)+4)%4;stamp(c,this.wheel(R,n,dim?1:0),x+wx*18,y-R+dy,0)}; wh(-1.0,.72,-2,1);wh(1.38,.6,-2,1); stamp(c,this.body(),x,y-Math.round(bob),0); wh(-1.15,.74,0);wh(1.22,.62,0) },
+  draw(c,x,y,s,rot,bob,kind){ if(!this.KIND[kind])kind='farm'; const T=this.KIND[kind]; x-=Math.round((T.l-1)*2.35*18); /* the tongue stays where the team is */
+    softShadow(c,x,y,50*T.l,4,.5); const wh=(wx,r,dy,dim)=>{r*=T.wh;const R=Math.round(r*18),n=((Math.floor(rot/r/(Math.PI/20))%4)+4)%4;stamp(c,this.wheel(R,n,dim?1:0),x+wx*18*T.l,y-R+dy,0)}; wh(-1.0,.72,-2,1);wh(1.38,.6,-2,1); stamp(c,this.body(kind),x,y-Math.round(bob),0); wh(-1.15,.74,0);wh(1.22,.62,0) },
+  icon(kind){ return this['i'+kind]??=(()=>{ const c=document.createElement('canvas');c.width=124;c.height=72; const q=pxctx(c);this.draw(q,60+Math.round((this.KIND[kind].l-1)*2.35*18),67,18,0,0,kind);const b=document.createElement('canvas');b.width=372;b.height=216;const g=b.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,372,216);return b.toDataURL() })() },
 };
 
 /* ---------- faces: 28 pixels square ---------- */

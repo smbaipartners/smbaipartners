@@ -27,7 +27,34 @@ const isSnowSeason = () => { const sn=trail().snow; return sn ? S.date >= Date.U
 const FILL=[.33,.66,1];
 const waterCap = () => trail().foot ? 2.5*Math.max(1,alive().length) : 70 + (up('keg')?40:0) + (gear('barrel')?50:0);
 const weight = () => Object.entries(GOODS).reduce((s,[k,g])=>s+g.lb*S[k],0) + S.meat + S.pelts.length*6 + S.water*8.34 + S.fuel*5 + S.hay*70 + S.goods;
-const capacity = () => trail().foot ? 90*Math.max(1,alive().length) : 2500;
+const capacity = () => trail().foot ? 90*Math.max(1,alive().length) : rig().cap;
+const rig = () => WAGONS.find(w=>w.id===S.rig)||WAGONS[1];
+const heavy = () => weight()>capacity()*.84;             // rides low: slower, harder on the wagon, worse in a river
+/* how many more lots of something can be bought: the load, and what one outfit can manage */
+const roomFor = k => { const g=GOODS[k]; return S[k]+g.step<=(g.max||Infinity)&&(!g.lb||weight()+g.lb*g.step<=capacity()) };
+/* what a wagon costs today: back home the last one goes back for what you paid, on the trail the storekeeper takes it in trade */
+const rigPrice = (w,m) => w.price*m/(S.phase==='shop'?node().shop||1:1);
+const rigCost = (w,m) => S.phase==='shop' ? rigPrice(w,m)-(S.rig?S.rigPaid||0:0) : Math.max(5,Math.round(w.price*m*rnd1('w'+w.id)-rig().price*.4*S.wagon/100));
+const rnd1 = k => market().w[k]??1;
+function takeRig(w,m){ S.cash-=rigCost(w,m); S.rig=w.id; S.rigPaid=rigPrice(w,m); if(S.phase!=='shop'){ S.wagon=100; note(`Traded for a ${w.name.toLowerCase()}.`) } }
+
+/* ---------- charisma, 0 to 10, and what it is worth across a counter ---------- */
+const charm=p=>clamp((PERSONAS.find(x=>x.name===p.role)?.charm??(p.perks.includes('haggle')?8:1+[...p.name.split(' ')[0]].reduce((n,c)=>n*7+c.charCodeAt(0),3)%6+(p.role==='fiddler'?2:0)))+({silver:3,cheerful:1.5,gloomy:-2,nervous:-1}[p.trait]||0)+(p.talk||0)-(p.ail?1.5:0),0,10);
+const talker=()=>alive().sort((a,b)=>charm(b)-charm(a))[0]||S.party[0];
+/* what a store has today. Rolled when you arrive, and again if you stay a week. Stock is counted in lots of GOODS.step */
+const STOCK={food:[5,24],oxen:[1,6],fruit:[2,12],ammo:[3,14],meds:[1,5],clothes:[2,7],parts:[1,4]};
+function market(){ const home=S.phase==='shop'; let M=S.market;
+  if(!M||M.n!==S.node||M.home!==home||S.day-M.day>=7){ M=S.market={n:S.node,day:S.day,home,off:1,tried:false,g:{},w:{},ups:[]};
+    for(const k in GOODS){ const out=!home&&k!=='food'&&Math.random()<.18; M.g[k]={p:home?rnd(.92,1.1):rnd(.75,1.35),q:home?99:out?0:int(...STOCK[k])} }
+    for(const w of WAGONS)if(home||Math.random()<.45)M.w['w'+w.id]=home?1:rnd(.8,1.3); for(const u of UPGRADES)if(home||Math.random()<.5)M.ups.push(u.id) }
+  if(S.oxen<1&&!trail().foot&&!home){ const o=M.g.oxen; o.q=Math.max(o.q,2); o.p=Math.min(o.p,1) } return M }
+const storeMult=()=>(node().shop||1)*(has('haggle')?.93:1)*(has('credit')&&S.phase==='shop'?.95:1)*market().off;
+const goodCost=k=>GOODS[k].price*GOODS[k].step*storeMult()*market().g[k].p;
+const canBuy=k=>S.cash>=goodCost(k)&&market().g[k].q>0&&roomFor(k);
+function buyOne(k){ const c=goodCost(k); S.cash-=c; market().g[k].q--; if(k==='oxen'&&S.phase!=='shop')S.oxHp=clamp((S.oxHp*S.oxen+100)/(S.oxen+1)); S[k]+=GOODS[k].step; return c }
+/* one try at each counter. Asking is safe; leaning on a man can put the price up */
+const HAGGLE={ask:{odds:c=>.32+c*.06,off:[.05,.1],bad:0},press:{odds:c=>.08+c*.075,off:[.15,.24],bad:.1}};
+function haggle(how){ const M=market(), p=talker(), h=HAGGLE[how], ok=roll(h.odds(charm(p))); M.tried=true; if(ok){ const o=rnd(...h.off); M.off=1-o; p.talk=Math.min(2,(p.talk||0)+.25); return {ok,p,pc:Math.round(o*100)} } M.off=1+h.bad; return {ok,p,pc:h.bad*100} }
 
 function mkPerson(o){ return Object.assign({hp:100,st:100,mo:85,hy:90,ail:null,alive:true,perks:[],aim:3},o) }
 const HOMEWORK=['cook','nurse','washer'];
@@ -61,7 +88,7 @@ function newRun({trailId,personaId,companions,gearIds,dateIx=0,leaderName,kind='
   const t=TRAILS.find(x=>x.id===trailId), p=PERSONAS.find(x=>x.id===personaId), d=t.dates[dateIx]||t.dates[0];
   S={v:1,trail:trailId,persona:personaId,node:t.start,leg:null,date:Date.UTC(t.year,d[0]-1,d[1]),day:0,miles:0,
     party:[mkPerson({name:leaderName||p.person,leader:true,role:p.name,trait:null,perks:[...p.perks],aim:p.aim,look:p.look,f:!!p.f}),...companions],
-    food:0,meat:0,water:70,ammo:0,meds:0,clothes:0,parts:0,oxen:0,oxHp:100,oxfix:1,wagon:100,cash:p.cash,pelts:[],
+    food:0,meat:0,water:70,ammo:0,meds:0,clothes:0,parts:0,oxen:0,oxHp:100,oxfix:1,wagon:100,rig:'',cash:p.cash,pelts:[],
     pace:1,rations:1,night:false,gear:gearIds,ups:[],weather:'clear',temp:65,log:[],graves:[],recent:[],refugees:0,saved:0,
     stats:{shots:0,hits:0,clean:0,long:0,fish:0,bigFish:0,meat:0},phase:'shop',crossed:false,huntDay:-9,fishDay:-9,matchAt:null,fruit:0,fresh:100,loaded:false,asked:false,guides:[],kind,era,learn:0,goods:kind==='family'&&!t.foot?300:0,widowDay:int(12,26)}; upgradeSave(S); if(personaId==='widow'&&!spouse())widowed();
   if(t.foot){ S.cash=Math.min(S.cash,260); S.meds=1; }
@@ -69,7 +96,7 @@ function newRun({trailId,personaId,companions,gearIds,dateIx=0,leaderName,kind='
   S.water=waterCap()*FILL[S.fill]; S.src=node().wq||'clear'; S.wq=S.src; S.grass=localGrass(); note(`Set out from ${node().name}.`); return S;
 }
 /* fields added since the first version, so older saves still load */
-function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[],grass:.6,hay:0,habit:1,herd:1,left:[],campDay:0,kind:'mixed',era:false,learn:100,goods:0,errs:{},fruit:40,fresh:75,loaded:false,asked:true,swim:null,camped:false,eveDay:-9}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; /* trips begun when the Humboldt starved every team: men sent out from the settlements bring fresh stock, once */
+function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[],grass:.6,hay:0,habit:1,herd:1,left:[],campDay:0,kind:'mixed',era:false,learn:100,goods:0,errs:{},fruit:40,fresh:75,loaded:false,asked:true,swim:null,camped:false,eveDay:-9,rig:'farm'}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; /* trips begun when the Humboldt starved every team: men sent out from the settlements bring fresh stock, once */
   if(!s.oxfix){ s.oxfix=1; const f=TRAILS.find(t=>t.id===s.trail); if(s.day>0&&f&&!f.foot&&(s.day>170||s.oxHp<40||s.oxen<4)){ s.oxen=Math.max(s.oxen,6); s.oxHp=Math.max(s.oxHp,85); s.food=Math.max(s.food,150); s.log.unshift({d:s.date,t:'Men from the settlements came out with fresh oxen and flour, and would take nothing for them.'}) } }
   if(!s.guides)s.guides=s.day>0?GUIDES.filter(g=>g.trail===s.trail).map(g=>g.id):[]; return s }
 function note(t){ S.log.unshift({d:S.date,t}); if(S.log.length>80)S.log.pop() }
@@ -119,8 +146,8 @@ const RATION=[{n:'Bare bones',lb:1.2,hp:2.2,mo:-3},{n:'Meager',lb:1.9,hp:.2,mo:-
 function milesPerDay(){
   if(trail().foot){ let m=[7,10,13][S.pace]*(biomeId()==='snow'?.75:1.4); if(S.weather==='blizzard')m*=.3; if(S.weather==='snow')m*=.7; if(S.refugees)m*=.82; if(weight()>capacity())m*=.6; return m }
   let m=PACE[S.pace].mi*(biome().speed+1)/2;
-  m*=({family:.97,company:1.05})[S.kind]||1; m*=HABIT[S.habit].mi*clamp(.3+S.oxen*.175,0,1.12)*(.65+.35*S.oxHp/100)*(.8+.2*S.wagon/100);
-  if(weight()>2100)m*=.92; if(weight()>2500)m*=.75;
+  m*=({family:.97,company:1.05})[S.kind]||1; m*=HABIT[S.habit].mi*rig().mi*clamp(.3+S.oxen*.175*rig().pull,0,1.12)*(.65+.35*S.oxHp/100)*(.8+.2*S.wagon/100);
+  if(heavy())m*=.92; if(weight()>capacity())m*=.75;
   m*=({rain:.8,storm:.5,snow:.55,blizzard:.2,dust:.6,fog:.85,hot:.94})[S.weather]||1;
   if(has('wayfinder'))m*=1.1; else if(has('scout'))m*=1.05; if(S.boil&&S.fuel>=1)m*=.93; return S.oxen<1?0:m;
 }
@@ -137,7 +164,7 @@ const HERD=[{n:'Loose',g:1.2,st:0,lose:.009},{n:'Loose, with a guard',g:1.1,st:-
 const grazing=()=>clamp(S.grass*HABIT[S.habit].g*HERD[S.herd].g,0,1.1);
 /* vigor lost per day on the road; negative means the team is gaining. A working team wears down on all but the best
    grass, faster with a hard pace or a heavy wagon, and gets it back by resting on grass */
-function oxDrain(graze,rest,eff){ let o=rest?-11*graze-5:eff*.42+1.25-graze*3.3+clamp((weight()-1200)/900,0,2)*.6; if(S.oxen<4&&!rest)o+=.8; if(has('oxen')&&o>0)o*=.55; return o }
+function oxDrain(graze,rest,eff){ let o=rest?-11*graze-5:eff*.42+1.25-graze*3.3+clamp((weight()+rig().dead-1200)/900,0,2.6)*.6; if(S.oxen<4&&!rest)o+=.8; if(has('oxen')&&o>0)o*=.55; return o }
 /* what a few days on this grass would do for the team */
 function restGain(n){ const g=S.grass; let v=S.oxHp; for(let i=0;i<n;i++){ S.grass*=.9; v=clamp(v-oxDrain(grazing(),true,0)) } S.grass=g; return v }
 /* what can go over the side: household goods, then food past forty-five days */
@@ -149,7 +176,15 @@ function cutHay(){ S.hayDay=S.day; S.slow=.5; tire(7); S.hay=Math.min(4,S.hay+2)
 const dietWord=f=>f>=60?'Good':f>=45?'Plain':f>=25?'Poor':'Scurvy';
 const greensHere=()=>{const m=new Date(S.date).getUTCMonth();return !trail().foot&&!isDry()&&['prairie','mountain','sierra','valley','high'].includes(biomeId())&&m>=3&&m<=9};
 const canGreens=()=>greensHere()&&S.day-(S.greenDay??-9)>=4;
-function gatherGreens(){ S.greenDay=S.day; S.slow=.5; tire(5); const n=Math.round(rnd(14,34)); S.fresh=clamp(S.fresh+n); mood(2); note('Gathered greens.'); return n>24?'Wild onions, cress from the spring, and a sackful of something like spinach. Everyone smells of onions and feels better.':'Not much but wild onions, and you are glad of them.' }
+/* half a day with sacks: something green, berries in late summer, and now and then something for the medicine box. A good healer knows what to look for */
+const berrySeason=()=>{const m=new Date(S.date).getUTCMonth();return m>=5&&m<=8};
+const healer=()=>alive().map(p=>({p,n:Math.max(0,care(p)-(p.ail?2:0))})).sort((a,b)=>b.n-a.n)[0]||{p:alive()[0],n:0};
+const herbOdds=()=>clamp(.14+healer().n*.045,.1,.6);
+function gatherGreens(){ S.greenDay=S.day; S.slow=.5; tire(5); const n=Math.round(rnd(14,34)), out=[n>24?'Wild onions, cress from the spring, and a sackful of something like spinach. Everyone smells of onions and feels better.':'Not much but wild onions, and you are glad of them.'], got=['greens'];
+  S.fresh=clamp(S.fresh+n); mood(2);
+  if(berrySeason()&&Math.random()<.65){ const q=int(4,12), b=pick(biomeId()==='prairie'?['wild plums','gooseberries']:['chokecherries','currants','serviceberries']); S.fruit+=q; mood(2); got.push('berries'); out.push(`There are ${b} along the bank, and ${q} lb of them get as far as the wagon.`) }
+  if(Math.random()<herbOdds()){ const h=healer(), q=h.n>=7&&Math.random()<.4?2:1, w=h.p.leader?'You know':`${h.p.name.split(' ')[0]} knows`; S.meds+=q; h.p.care=Math.min(4,(h.p.care||0)+.25); got.push('herbs'); out.push(`${w} ${pick(['willow by the leaf, and the bark is good for fever','yarrow on sight, and it is good for wounds and flux','wild mint and sage, and soon there are bundles drying from the wagon bows'])}. That is ${q===1?'one dose':'two doses'} of medicine that cost nothing.`) }
+  note(`Foraged: ${got.join(', ')}.`); return out.join(' ') }
 
 /* ---------- choosing a camp ---------- */
 function campOptions(){ const b=biomeId(), L=LAND[b], sure=has('scout'), book=!sure&&S.leg?believed(S.leg):null, wet=p=>Math.random()<p?(sourceAt({...S.leg,dry:0},S.leg.done,[0,rnd(),rnd()])||'clear'):null, far=Math.round(rnd(4,7)), off=Math.round(rnd(2,4)), trees=L.fuel>=1;
@@ -252,7 +287,7 @@ function day(rest=false,hold=false){   // hold: a working day in one place (hunt
   const clad=Math.min(1,S.clothes/Math.max(1,alive().length));
   /* oxen + wagon */
   if(!trail().foot){
-    let w=rest?0:P.st*.18+(weight()>2100?.8:0)+(1-biome().speed)*1.5; if(up('tires'))w*=.6; if(S.weather==='storm')w+=.6; S.wagon=clamp(S.wagon-w);
+    let w=rest?0:(P.st*.18+(heavy()?.8:0)+(1-biome().speed)*1.5)*rig().wear; if(up('tires'))w*=.6; if(S.weather==='storm')w+=.6; S.wagon=clamp(S.wagon-w);
     /* a team that stays put eats the place down */
     S.grass=rest||hold?S.grass*.9:dry?0:localGrass(); let graze=grazing(); if(graze<.22&&S.hay>=1&&S.oxen){ S.hay--; graze=.8; if(!S.hay)out.notes.push('That was the last of the hay.') }
     let o=oxDrain(graze,rest,P.st); if(S.oxen>3&&!hold&&Math.random()<HERD[S.herd].lose){ S.oxen--; out.notes.push('An ox strayed in the night, and you could not find it.') }
@@ -305,7 +340,7 @@ const stuck = () => !trail().foot && S.oxen<1;
 function riverNow(){ const r=node().river; if(!S.riverAt||S.riverAt.n!==S.node){ const wet={rain:.8,storm:1.6}[S.weather]||0, m=new Date(S.date).getUTCMonth(), melt=r.swift?(m===5?1.15:m===4||m===6?1:.62):1; S.riverAt={n:S.node,ft:+(r.ft*melt*rnd(.85,1.2)+wet).toFixed(1),w:r.w,line:r.line?Math.max(m===5?2:1,int(...r.line)):0} } return S.riverAt }
 function riverOdds(how){ const r=riverNow(); let p;
   if(how==='ford') p=r.ft<2.5?.96:r.ft<3.5?.84:r.ft<4.5?.58:.2; else if(how==='float') p=r.ft<2?.6:.8-(r.w>250?.1:0)-(r.ft>7?.05:0)+(has('repair')?.08:0); else if(how==='raft') p=.86+(has('repair')?.05:0); else p=.97; if(node().river.swift&&(how==='ford'||how==='float'))p-=.08;
-  if(weight()>2100&&how!=='ferry')p-=.07; if(has('scout')&&how==='ford')p+=.05; return p }
+  if(how!=='ferry')p+=rig().river-(heavy()?.07:0); if(has('scout')&&how==='ford')p+=.05; return p }
 function crossRiver(how){
   const p=riverOdds(how); S.crossed=true; if(node().river.swift&&how!=='ford'&&S.oxen)S.swim=S.node;
   if(how==='ferry')S.cash-=node().river.ferry; if(how==='float')tire(6);

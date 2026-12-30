@@ -2,40 +2,40 @@
 
 /* ---------- personas (who leads the party) ---------- */
 const PERSONAS = [
-  { id:'banker', name:'The Banker', person:'Horace Whitlock', cash:1600, aim:2, mult:1, perks:['credit'],
+  { id:'banker', name:'The Banker', person:'Horace Whitlock', cash:950, charm:6, aim:2, mult:1, perks:['credit'],
     blurb:'Deep pockets, soft hands. Buys whatever he forgot to learn.', perk:'Most cash. Poor shot. Best for a first trip.',
     look:{skin:'#eebf99',hair:'#8a8480',hat:'top',cloth:'#3b3f5c',beard:'side'} },
-  { id:'carpenter', name:'The Carpenter', person:'Silas Pruitt', cash:900, aim:3, mult:1.4, perks:['repair'],
+  { id:'carpenter', name:'The Carpenter', person:'Silas Pruitt', cash:825, charm:3, aim:3, mult:1.4, perks:['repair'],
     blurb:'Can hear a cracked axle from the front of the train.', perk:'Repairs cost half the parts and rarely fail.',
     look:{skin:'#d9a071',hair:'#6b3d1e',hat:'flat',cloth:'#7b5a2e',beard:'full'} },
-  { id:'farmer', name:'The Farmer', person:'Martha Oakes', f:true, cash:600, aim:4, mult:1.8, perks:['oxen'],
+  { id:'farmer', name:'The Farmer', person:'Martha Oakes', f:true, cash:675, charm:4, aim:4, mult:1.8, perks:['oxen'],
     blurb:'Sold the Illinois farm for six oxen and an argument.', perk:'Oxen tire more slowly and seldom sicken.',
     look:{skin:'#eebf99',hair:'#a5522a',hat:'bonnet',cloth:'#4d7c86'} },
-  { id:'scout', name:'The Scout', person:'Wren Calloway', f:true, cash:500, aim:5, mult:1.6, perks:['scout','water','wayfinder'],
+  { id:'scout', name:'The Scout', person:'Wren Calloway', f:true, cash:575, charm:3, aim:5, mult:1.6, perks:['scout','water','wayfinder'],
     blurb:'Rides a day ahead, comes back quiet, and is generally right.', perk:'Knows what water lies ahead and which of it will kill you. Finds springs others miss, and the quicker road.',
     look:{skin:'#b97a4f',hair:'#2a1a14',hat:'slouch',cloth:'#3f7a5a'} },
-  { id:'widow', name:'The Widow', person:'Eliza Harlan', f:true, family:true, cash:800, aim:3, mult:1.9, perks:[],
+  { id:'widow', name:'The Widow', person:'Eliza Harlan', f:true, family:true, cash:800, charm:5, aim:3, mult:1.9, perks:[],
     blurb:'Going west was her husband\'s idea. Finishing it will be hers.', perk:'Families only. She will lose her husband early on, and take over the wagon: a better shot, easy on the oxen, and hard to break.',
     look:{skin:'#e3b184',hair:'#4a2c18',hat:'bonnet',cloth:'#4a5290'} },
-  { id:'mountain', name:'The Mountain Man', person:'Old Gabe Tull', cash:450, aim:6, mult:1.7, perks:['scout','water','cold'],
+  { id:'mountain', name:'The Mountain Man', person:'Old Gabe Tull', cash:525, charm:4, aim:6, mult:1.7, perks:['scout','water','cold'],
     blurb:'Trapped beaver here before there was a road to complain about.', perk:'Finds water and short cuts. Shrugs off cold.',
     look:{skin:'#c98f63',hair:'#cfc8be',hat:'fur',cloth:'#80552f',beard:'long'}, unlock:'gold' },
-  { id:'hunter', name:'The Market Hunter', person:'Delia Crane', f:true, cash:500, aim:7, mult:1.6, perks:['butcher'],
+  { id:'hunter', name:'The Market Hunter', person:'Delia Crane', f:true, cash:575, charm:3, aim:7, mult:1.6, perks:['butcher'],
     blurb:'Fed three army posts and never wasted a ball.', perk:'Superb shot. Carries home half again as much meat.',
     look:{skin:'#a86c44',hair:'#221815',hat:'slouch',cloth:'#5c6b34'}, unlock:'clean10' },
-  { id:'doctor', name:'The Doctor', person:'Dr. Amos Fell', cash:1000, aim:2, mult:1.4, perks:['medic'],
+  { id:'doctor', name:'The Doctor', person:'Dr. Amos Fell', cash:875, charm:5, aim:2, mult:1.4, perks:['medic'],
     blurb:'Half his cures are whiskey. The other half are also whiskey.', perk:'Medicine always works. The sick mend twice as fast.',
     look:{skin:'#8a5636',hair:'#1d1613',hat:'bowler',cloth:'#26343f',beard:'mustache'}, unlock:'allalive' },
-  { id:'vaquero', name:'The Vaquero', person:'Ignacia Robles', f:true, cash:550, aim:5, mult:1.7, perks:['oxen','heat','water'],
+  { id:'vaquero', name:'The Vaquero', person:'Ignacia Robles', f:true, cash:625, charm:5, aim:5, mult:1.7, perks:['oxen','heat','water'],
     blurb:'Rode the desert road before the Americans drew it.', perk:'Desert-wise: finds water, and party and stock need a third less of it.',
     look:{skin:'#bd7d50',hair:'#1b1412',hat:'sombrero',cloth:'#a33327'}, unlock:'gila' },
-  { id:'gambler', name:'The Cardsharp', person:'Lucky Finn Doyle', cash:777, aim:5, mult:1.5, perks:['luck','haggle'],
+  { id:'gambler', name:'The Cardsharp', person:'Lucky Finn Doyle', cash:777, charm:9, aim:5, mult:1.5, perks:['luck','haggle'],
     blurb:'Left St. Louis at night, and in some hurry.', perk:'Fortune favors him, and so do prices.',
     look:{skin:'#f1c8a6',hair:'#b8391f',hat:'bowler',cloth:'#2f6b57',beard:'mustache'}, unlock:'match' },
-  { id:'laundress', name:'The Laundress', person:'Mei Tobin', f:true, cash:400, aim:3, mult:1.9, perks:['clean','haggle'],
+  { id:'laundress', name:'The Laundress', person:'Mei Tobin', f:true, cash:475, charm:7, aim:3, mult:1.9, perks:['clean','haggle'],
     blurb:'Knows who really gets rich in a gold rush.', perk:'The whole party stays clean, and disease passes by.',
     look:{skin:'#e3b184',hair:'#17120f',hat:'scarf',cloth:'#8d3f6b'}, unlock:'rich' },
-  { id:'guide', name:'The Pathfinder', person:'Jim Beckett', cash:350, aim:8, mult:2, perks:['scout','water','cold','heat'],
+  { id:'guide', name:'The Pathfinder', person:'Jim Beckett', cash:425, charm:8, aim:8, mult:2, perks:['scout','water','cold','heat'],
     blurb:'Trader, scout, teller of tall tales, most of them true.', perk:'Master of the trail. Almost no money.',
     look:{skin:'#6f442a',hair:'#120d0b',hat:'slouch',cloth:'#c07a2c',beard:'mustache'}, unlock:'three' },
 ];
@@ -51,6 +51,7 @@ const ROLES = {
   teamster:{name:'Teamster', perks:['oxen'], perk:'Easy on the oxen', aim:4},
   washer: {name:'Washerwoman', perks:['clean'], perk:'Keeps the party clean', aim:2},
   angler: {name:'Angler', perks:['angler'], perk:'Fish bite sooner and fight less', aim:3},
+  peddler:{name:'Peddler', perks:['haggle'], perk:'A born talker, and prices know it', aim:2},
   greenhorn:{name:'Greenhorn', perks:['learn'], perk:'Learns to shoot twice as fast', aim:1},
 };
 const TRAITS = {
@@ -58,7 +59,7 @@ const TRAITS = {
   gloomy:{name:'Gloomy',note:'low spirits'}, tidy:{name:'Tidy',note:'stays clean'},
   light:{name:'Light eater',note:'eats less'}, hearty:{name:'Hearty eater',note:'eats more, tires less'},
   steady:{name:'Steady hands',note:'rifle sways less'}, nervous:{name:'Nervous',note:'rifle sways more'},
-  tireless:{name:'Tireless',note:'stamina drains slowly'}, frail:{name:'Frail',note:'sickens easily'},
+  silver:{name:'Silver tongue',note:'very charming'}, tireless:{name:'Tireless',note:'stamina drains slowly'}, frail:{name:'Frail',note:'sickens easily'},
 };
 const FIRST_F = ['Abigail','Clementine','Hattie','Ruth','Josefa','Orla','Winifred','Tabitha','Lucinda','Ada','Consuelo','Prudence'];
 const FIRST_M = ['Ezra','Caleb','Tobias','Moses','Lars','Patrick','Mateo','Jeb','Otto','Isaiah','Wendell','Augustin'];
@@ -99,13 +100,19 @@ const DEEDS = [
 /* ---------- goods. lb = weight each ---------- */
 const GOODS = {
   food:{name:'Food',unit:'lb',price:.18,step:50,lb:1,note:'Flour, bacon, beans, coffee'},
-  oxen:{name:'Oxen',unit:'head',price:28,step:1,lb:0,note:'Four pull well, six pull better'},
+  oxen:{name:'Oxen',unit:'head',price:28,step:1,lb:0,max:10,note:'Four pull well, six pull better. Ten at most'},
   fruit:{name:'Dried fruit',unit:'lb',price:.28,step:10,lb:1,note:'Apples and peaches. Keeps scurvy off'},
   ammo:{name:'Rifle balls',unit:'balls',price:.12,step:10,lb:.1,note:'With powder and caps'},
-  meds:{name:'Medicine',unit:'doses',price:7,step:1,lb:2,note:'Laudanum, quinine, hope'},
+  meds:{name:'Medicine',unit:'doses',price:7,step:1,lb:2,max:8,note:'Laudanum, quinine, hope. No more than 8'},
   clothes:{name:'Warm clothes',unit:'sets',price:9,step:1,lb:8,note:'One set each before the mountains'},
   parts:{name:'Spare parts',unit:'sets',price:13,step:1,lb:60,note:'Wheels, axles, tongues'},
 };
+/* wagons. cap = lb it will carry, dead = lb the team feels beside a farm wagon, pull = how far each ox goes, mi = pace, river = crossing odds, wear = daily wear */
+const WAGONS = [
+  { id:'light', name:'Light wagon', price:45, cap:1750, dead:-200, pull:1.2, mi:1.03, river:.03, wear:1.45, desc:'Quick, and four oxen are plenty. It carries little and wears out sooner.' },
+  { id:'farm', name:'Farm wagon', price:85, cap:2500, dead:0, pull:1, mi:1, river:0, wear:1, desc:'What most people took. Room for a season of food, if you leave the piano.' },
+  { id:'big', name:'Freight wagon', price:170, cap:3400, dead:200, pull:.84, mi:.97, river:-.04, wear:.9, desc:'Holds half a store. Slower, wants six oxen or more, and handles badly in rivers. For parties with money.' },
+];
 const UPGRADES = [
   { id:'tires', name:'Iron tires', price:55, desc:'Wagon wears 40% slower' },
   { id:'cover', name:'Oiled canvas', price:40, desc:'Rain and rivers spoil less' },
