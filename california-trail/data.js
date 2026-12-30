@@ -201,7 +201,7 @@ const BIOMES = {
     sky:['#4f9fcb','#f5d3a4'],far:'#8a8fb0',mid:'#a79a78',near:'#93895c',ground:'#7f7750',path:'#c4a478',flora:'sage'},
   mountain:{name:'mountain country',speed:.7,grass:.8,temp:[52,20],game:['elk','deer','bighorn','grizzly'],fish:['cutthroat','whitefish'],
     sky:['#4a93c4','#f2cfb0'],far:'#7c86ad',mid:'#5d7f73',near:'#4c6b45',ground:'#5b6d3c',path:'#a98a61',flora:'pine'},
-  basin:{name:'Humboldt valley',speed:.95,grass:.45,temp:[70,18],game:['rabbit','antelope','deer','rabbit'],fish:['chub','lahontan'],
+  basin:{name:'Humboldt valley',speed:.95,grass:.58,temp:[70,18],game:['rabbit','antelope','deer','rabbit'],fish:['chub','lahontan'],
     sky:['#69b2c9','#f6d9a0'],far:'#b096a5',mid:'#c4a672',near:'#b09a5e',ground:'#a58a54',path:'#d9bd86',flora:'sage'},
   alkali:{name:'alkali desert',speed:.85,grass:0,temp:[84,14],game:['rabbit'],fish:[],
     sky:['#8cc3cc','#ffe2b0'],far:'#c9a9a4',mid:'#e2cba0',near:'#ead9b8',ground:'#e0cda6',path:'#f3e6cb',flora:'bones'},

@@ -69,7 +69,9 @@ function newRun({trailId,personaId,companions,gearIds,dateIx=0,leaderName,kind='
   S.water=waterCap()*FILL[S.fill]; S.src=node().wq||'clear'; S.wq=S.src; S.grass=localGrass(); note(`Set out from ${node().name}.`); return S;
 }
 /* fields added since the first version, so older saves still load */
-function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[],grass:.6,hay:0,habit:1,herd:1,left:[],campDay:0,kind:'mixed',era:false,learn:100,goods:0,errs:{},fruit:40,fresh:75,loaded:false,asked:true,swim:null,camped:false,eveDay:-9}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; if(!s.guides)s.guides=s.day>0?GUIDES.filter(g=>g.trail===s.trail).map(g=>g.id):[]; return s }
+function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[],grass:.6,hay:0,habit:1,herd:1,left:[],campDay:0,kind:'mixed',era:false,learn:100,goods:0,errs:{},fruit:40,fresh:75,loaded:false,asked:true,swim:null,camped:false,eveDay:-9}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; /* trips begun when the Humboldt starved every team: men sent out from the settlements bring fresh stock, once */
+  if(!s.oxfix){ s.oxfix=1; const f=TRAILS.find(t=>t.id===s.trail); if(s.day>0&&f&&!f.foot&&(s.day>170||s.oxHp<40||s.oxen<4)){ s.oxen=Math.max(s.oxen,6); s.oxHp=Math.max(s.oxHp,85); s.food=Math.max(s.food,150); s.log.unshift({d:s.date,t:'Men from the settlements came out with fresh oxen and flour, and would take nothing for them.'}) } }
+  if(!s.guides)s.guides=s.day>0?GUIDES.filter(g=>g.trail===s.trail).map(g=>g.id):[]; return s }
 function note(t){ S.log.unshift({d:S.date,t}); if(S.log.length>80)S.log.pop() }
 
 /* ---------- people ---------- */
@@ -117,7 +119,7 @@ const RATION=[{n:'Bare bones',lb:1.2,hp:2.2,mo:-3},{n:'Meager',lb:1.9,hp:.2,mo:-
 function milesPerDay(){
   if(trail().foot){ let m=[7,10,13][S.pace]*(biomeId()==='snow'?.75:1.4); if(S.weather==='blizzard')m*=.3; if(S.weather==='snow')m*=.7; if(S.refugees)m*=.82; if(weight()>capacity())m*=.6; return m }
   let m=PACE[S.pace].mi*(biome().speed+1)/2;
-  m*=({family:.97,company:1.05})[S.kind]||1; m*=HABIT[S.habit].mi*clamp(.3+S.oxen*.175,0,1.12)*(.55+.45*S.oxHp/100)*(.8+.2*S.wagon/100);
+  m*=({family:.97,company:1.05})[S.kind]||1; m*=HABIT[S.habit].mi*clamp(.3+S.oxen*.175,0,1.12)*(.65+.35*S.oxHp/100)*(.8+.2*S.wagon/100);
   if(weight()>2100)m*=.92; if(weight()>2500)m*=.75;
   m*=({rain:.8,storm:.5,snow:.55,blizzard:.2,dust:.6,fog:.85,hot:.94})[S.weather]||1;
   if(has('wayfinder'))m*=1.1; else if(has('scout'))m*=1.05; if(S.boil&&S.fuel>=1)m*=.93; return S.oxen<1?0:m;
@@ -135,7 +137,12 @@ const HERD=[{n:'Loose',g:1.2,st:0,lose:.009},{n:'Loose, with a guard',g:1.1,st:-
 const grazing=()=>clamp(S.grass*HABIT[S.habit].g*HERD[S.herd].g,0,1.1);
 /* vigor lost per day on the road; negative means the team is gaining. A working team wears down on all but the best
    grass, faster with a hard pace or a heavy wagon, and gets it back by resting on grass */
-function oxDrain(graze,rest,eff){ let o=rest?-11*graze-2:eff*.42+1.7-graze*3.3+clamp((weight()-1200)/900,0,2)*.6; if(S.oxen<4&&!rest)o+=1.5; if(has('oxen')&&o>0)o*=.55; return o }
+function oxDrain(graze,rest,eff){ let o=rest?-11*graze-5:eff*.42+1.25-graze*3.3+clamp((weight()-1200)/900,0,2)*.6; if(S.oxen<4&&!rest)o+=.8; if(has('oxen')&&o>0)o*=.55; return o }
+/* what a few days on this grass would do for the team */
+function restGain(n){ const g=S.grass; let v=S.oxHp; for(let i=0;i<n;i++){ S.grass*=.9; v=clamp(v-oxDrain(grazing(),true,0)) } S.grass=g; return v }
+/* what can go over the side: household goods, then food past forty-five days */
+const spareLoad=()=>({goods:S.goods,food:Math.max(0,Math.floor(S.food-foodPerDay()*45))});
+const teamFailing=()=>{ if(S.oxHp>55)S.oxWarn=0; return !trail().foot&&S.oxen>0&&(S.oxHp<38&&!S.oxWarn||S.oxHp<22&&S.oxWarn<2) };
 const canCutHay=()=>S.grass>=.45&&S.hay<4&&S.hayDay!==S.day&&S.oxen>0;
 function cutHay(){ S.hayDay=S.day; S.slow=.5; tire(7); S.hay=Math.min(4,S.hay+2); note('Cut hay for the road ahead.'); return 'You cut with knives and one good scythe, and tie it in blankets. Two days of feed, riding on top of the load.' }
 
@@ -247,10 +254,10 @@ function day(rest=false,hold=false){   // hold: a working day in one place (hunt
   if(!trail().foot){
     let w=rest?0:P.st*.18+(weight()>2100?.8:0)+(1-biome().speed)*1.5; if(up('tires'))w*=.6; if(S.weather==='storm')w+=.6; S.wagon=clamp(S.wagon-w);
     /* a team that stays put eats the place down */
-    S.grass=rest||hold?S.grass*.82:dry?0:localGrass(); let graze=grazing(); if(graze<.22&&S.hay>=1&&S.oxen){ S.hay--; graze=.8; if(!S.hay)out.notes.push('That was the last of the hay.') }
+    S.grass=rest||hold?S.grass*.9:dry?0:localGrass(); let graze=grazing(); if(graze<.22&&S.hay>=1&&S.oxen){ S.hay--; graze=.8; if(!S.hay)out.notes.push('That was the last of the hay.') }
     let o=oxDrain(graze,rest,P.st); if(S.oxen>3&&!hold&&Math.random()<HERD[S.herd].lose){ S.oxen--; out.notes.push('An ox strayed in the night, and you could not find it.') }
-    if(oxParched)o+=has('heat')?12:19; if(src==='alkali')o+=has('water')?1:2.5; if(S.weather==='blizzard')o+=8; S.oxHp=clamp(S.oxHp-o);
-    if(S.oxHp<22&&S.oxen>0&&Math.random()<.4){ S.oxen--; S.oxHp=clamp(S.oxHp+14); out.notes.push('An ox lay down in the yoke and would not get up.'); note('Lost an ox to exhaustion.'); mood(-4) }
+    if(oxParched)o+=has('heat')?12:19; if(src==='alkali')o+=has('water')?1:2.5; if(S.weather==='blizzard')o+=5; S.oxHp=clamp(S.oxHp-o);
+    if(S.oxHp<15&&S.oxen>0&&Math.random()<.35){ S.oxen--; S.oxHp=clamp(S.oxHp+14); out.notes.push('An ox lay down in the yoke and would not get up.'); note('Lost an ox to exhaustion.'); mood(-4) }
   }
   const kin=kinAlive(), tended=S.kind==='family'&&kin>1; if(S.kind==='company'&&!trail().foot&&S.learn<100){ S.learn=Math.min(100,S.learn+1.6); if(S.learn===100)out.notes.push('The bread is bread now, and the shirts come back cleaner than they went. Your company has learned to keep house.') }
   for(const p of alive()){
