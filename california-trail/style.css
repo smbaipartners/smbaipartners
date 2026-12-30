@@ -68,7 +68,7 @@ table{border-collapse:collapse;width:100%;max-width:640px;margin-top:8px}td,th{t
   #side{padding:8px 10px 6px;background:var(--deep);overflow:visible}.ppl{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));gap:4px}.key,.who em{display:none}.who{grid-template-columns:minmax(0,1fr);justify-items:center;gap:2px;padding:2px;text-align:center}.who img{width:38px;height:38px}.who b{font-size:13px;max-width:100%}.who>span{width:100%}.who.ill img{outline:3px solid var(--red)}.bars{margin-top:2px;gap:2px}.bars i{height:5px;background:var(--lift)}
   .sup{margin:6px 2px 0;font-size:13.5px;gap:0 12px}.sup div{border:0;padding:0}
   #panel{padding:14px 16px 24px}#hud .top span{font-size:13.5px;padding:2px 7px}.act small{max-width:44%;font-size:14px}
-  .gbars{bottom:126px}.ghint{bottom:172px}.gbtn button{flex:1 1 28%;padding:6px 8px;min-height:50px}.gbtn .fire{margin:0}.gtop>div{font-size:14px;padding:5px 9px}
+  .gbars{bottom:126px}.ghint{bottom:172px}.gbtn button{flex:1 1 28%;padding:6px 8px;min-height:50px}.gbtn .fire{margin:0}.hunt .gbars{bottom:183px}.hunt .ghint{bottom:230px}.hunt #gleft{order:1}.hunt #gcreep{order:2}.hunt #gright{order:3}.hunt #gkneel{order:4}.hunt #gbre{order:5}.hunt #gaim{order:6}.hunt #gquit{order:7}.hunt #gfire{order:8}.gtop>div{font-size:14px;padding:5px 9px}
 }
 @media(max-height:620px) and (min-width:821px){#app{grid-template-rows:minmax(130px,34%) minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){#toast{visibility:hidden;transition:none}}
