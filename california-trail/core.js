@@ -91,7 +91,7 @@ function treat(p){
 }
 /* who needs you to stop and look: anyone newly sick, and anyone who has sunk to a new low */
 const lowness=p=>p.hp<20?2:p.hp<40?1:0;
-function needsYou(){ alive().forEach(p=>{if(p.hp>55)p.warned=0}); return alive().filter(p=>p.ail&&!p.ail.told||lowness(p)>(p.warned||0)).sort((a,b)=>a.hp-b.hp)[0] }
+function needsYou(){ alive().forEach(p=>{p.warned=p.hp>55?0:p.hp>35?Math.min(p.warned||0,1):p.warned||0}); return alive().filter(p=>p.ail&&!p.ail.told||lowness(p)>(p.warned||0)).sort((a,b)=>a.hp-b.hp)[0] }
 function seen(p){ if(p.ail)p.ail.told=true; p.warned=Math.max(p.warned||0,lowness(p)) }
 function repair(){
   if(S.parts<1)return null; const good=has('repair'); if(!good||Math.random()<.5)S.parts--;
@@ -266,7 +266,7 @@ function day(rest=false,hold=false){   // hold: a working day in one place (hunt
     if(drank==='alkali'&&!parched){h-=.5;p.st=clamp(p.st-1.2)}
     if(parched){h-=has('heat')?12:18;p.why='thirst';p.st=clamp(p.st-14);p.mo=clamp(p.mo-8)}
     if(cold){ let c=(S.weather==='blizzard'?8:S.weather==='snow'?3.5:2)*(1-clad*.8); if(trail().foot)c*=2.6; if(has('cold'))c*=.6; if(gear('bearcoat'))c*=.5; h-=c; if(c>1.5){p.why='cold'; if(Math.random()<.035*c*.5)sicken(p,'frost')} }
-    if(p.ail){ const a=AILS[p.ail.id]; h-=a.hp*(rest?.72:1)*(has('nurse')||has('medic')?.75:1); p.why=a.name; if(a.hp>3&&Math.random()<(has('medic')?.08:has('nurse')?.14:tended?.165:.2)){h-=a.hp*3;out.notes.push(`${p.name} took a bad turn in the night.`)} p.st=clamp(p.st-a.st*.5);
+    if(p.ail){ const a=AILS[p.ail.id]; h-=a.hp*(rest?.72:1)*(has('nurse')||has('medic')?.75:1); p.why=a.name; if(a.hp>3&&Math.random()<(has('medic')?.08:has('nurse')?.14:tended?.165:.2)*(rest?.5:1)){h-=Math.min(a.hp*3,26);out.notes.push(`${p.name} took a bad turn in the night.`)} p.st=clamp(p.st-a.st*.5);
       p.ail.left-=(p.ail.id==='scurvy'?S.fresh<30?0:S.fresh>45?3:1:1)*(rest?1.7:1)*(has('medic')?1.6:has('nurse')?1.3:tended?1.15:1); if(p.ail.left<=0){out.notes.push(`${p.name} is over ${a.name}.`);p.ail=null} }
     if(h<0&&p.trait==='stout')h*=.7; if(h<0&&p.perks.includes('resolve'))h*=.8;
     p.hp=clamp(p.hp+h);
@@ -279,6 +279,9 @@ function day(rest=false,hold=false){   // hold: a working day in one place (hunt
   if(S.refugees&&(starving||S.weather==='blizzard')&&Math.random()<.3){ S.refugees--; out.notes.push('One of the survivors did not wake this morning.'); note('Lost one of the survivors.'); mood(-12) }
   if(starving)out.notes.push('There is nothing left to eat.');
   if(parched)out.notes.push('The water is gone.'); else if(oxParched&&S.oxDry)out.notes.push('There is not enough water left for the oxen.');
+  /* sickness, hunger and cold never kill without warning: the first time anyone would go, they are left close to death
+     and the wagons stop. After that it is up to you */
+  alive().forEach(p=>{ if(p.hp<=0&&(p.warned||0)<2)p.hp=8 });
   reap(out);
   if(S.leg&&S.leg.done>=S.leg.miles-.01&&alive().length){ out.arrived=true; const bk=believed(S.leg); if(bk?.wrong&&bk.g)note(bk.dry!==(S.leg.dry||0)?`${bk.g.name} gives ${bk.dry} miles without water. It was ${S.leg.dry}.`:bk.miles!==S.leg.miles?`${bk.g.name} calls it ${bk.miles} miles. It was ${S.leg.miles}.`:`${bk.g.name} was wrong about the water.`); S.node=S.leg.to; S.leg=null; S.night=false; S.src=node().wq||'clear'; fillKegs(S.src); S.grass=localGrass(); S.crossed=false; S.phase='stop'; note(`Reached ${node().name}.`); if(node().cache)S.food+=90; if(S.node==='slc'){S.fresh=100;note('Fresh peas, onions and potatoes. People eat them like candy.')} }
   return out;
