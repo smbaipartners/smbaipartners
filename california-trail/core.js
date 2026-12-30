@@ -78,12 +78,21 @@ function mood(n,who){ (who?[who]:alive()).forEach(p=>p.mo=clamp(p.mo+n)) }
 function tire(n){ alive().forEach(p=>p.st=clamp(p.st-n*(p.trait==='tireless'?.6:1))) }
 function sicken(p,id){ if(!p||!p.alive||p.ail)return false; p.ail={id,left:AILS[id].days}; p.why=AILS[id].name; note(`${p.name} has ${AILS[id].name}.`); return true }
 function well(){ return alive().filter(p=>!p.ail) }
+/* doctoring, 0 to 10: everyone knows a little, a midwife a good deal, a doctor most of it. It grows with practice */
+const care=p=>clamp((p.perks.includes('medic')?9:p.perks.includes('nurse')?7:1+[...p.name].reduce((n,c)=>n+c.charCodeAt(0),0)%4)+(p.care||0),0,10);
+/* whoever is best placed to look after p. The sick make poor nurses, and worse ones of themselves */
+function carer(p){ const a=alive().filter(x=>x!==p).map(x=>({p:x,n:Math.max(0,care(x)-(x.ail?2:0))})).sort((x,y)=>y.n-x.n)[0]; return a||{p,n:Math.max(0,care(p)-3),self:true} }
+const doseUseless=p=>p.ail?.id==='scurvy'&&S.fresh<30;
+function doseOdds(p){ if(!p.ail||doseUseless(p))return 0; if(has('medic')||gear('chest'))return 1; return clamp(.52+.05*carer(p).n-({cholera:.12,snake:.05,wound:.04}[p.ail.id]||0)-(p.hp<25?.08:0),.1,.95) }
 function treat(p){
-  if(S.meds<1||!p.ail)return null; if(p.ail.id==='scurvy'&&S.fresh<30)return `Medicine does nothing for scurvy. ${p.name} needs fruit, or something green.`; S.meds--;
-  const sure=has('medic')||gear('chest');
-  if(sure||roll(.72)){ const n=AILS[p.ail.id].name; p.ail=null; p.hp=clamp(p.hp+18); return `${p.name} is over ${n}.` }
+  if(S.meds<1||!p.ail)return null; if(doseUseless(p))return `Medicine does nothing for scurvy. ${p.name} needs fruit, or something green.`; const k=carer(p), odds=doseOdds(p); S.meds--; k.p.care=Math.min(4,(k.p.care||0)+.25);
+  if(roll(odds)){ const n=AILS[p.ail.id].name; p.ail=null; p.hp=clamp(p.hp+18); return `${p.name} is over ${n}.` }
   p.ail.left=Math.max(1,p.ail.left-2); return `The dose does little. ${p.name} is still suffering.`;
 }
+/* who needs you to stop and look: anyone newly sick, and anyone who has sunk to a new low */
+const lowness=p=>p.hp<20?2:p.hp<40?1:0;
+function needsYou(){ alive().forEach(p=>{if(p.hp>55)p.warned=0}); return alive().filter(p=>p.ail&&!p.ail.told||lowness(p)>(p.warned||0)).sort((a,b)=>a.hp-b.hp)[0] }
+function seen(p){ if(p.ail)p.ail.told=true; p.warned=Math.max(p.warned||0,lowness(p)) }
 function repair(){
   if(S.parts<1)return null; const good=has('repair'); if(!good||Math.random()<.5)S.parts--;
   const g=good?55:35; S.wagon=clamp(S.wagon+g); return good?'Sound work. The wagon rolls like new.':'It will hold, if nobody looks at it hard.';
@@ -124,8 +133,9 @@ const localGrass=()=>{ const b=biomeId(), base=S.leg?BIOMES[b].grass:Math.max(.0
 const HABIT=[{n:'Drive till dark',mi:1.08,g:.75,st:-1.2},{n:'Balanced',mi:1,g:1,st:0},{n:'Stop early for grass',mi:.88,g:1.3,st:1.5}];
 const HERD=[{n:'Loose',g:1.2,st:0,lose:.009},{n:'Loose, with a guard',g:1.1,st:-1,lose:.0015},{n:'Picketed close',g:.75,st:0,lose:0}];
 const grazing=()=>clamp(S.grass*HABIT[S.habit].g*HERD[S.herd].g,0,1.1);
-/* vigor lost per day on the road; negative means the team is gaining */
-function oxDrain(graze,rest,eff){ let o=rest?-9*graze-.5:eff*.42+.8-graze*3.7+(weight()>2100?1.2:0); if(S.oxen<4&&!rest)o+=1.5; if(has('oxen')&&o>0)o*=.55; return o }
+/* vigor lost per day on the road; negative means the team is gaining. A working team wears down on all but the best
+   grass, faster with a hard pace or a heavy wagon, and gets it back by resting on grass */
+function oxDrain(graze,rest,eff){ let o=rest?-11*graze-2:eff*.42+1.7-graze*3.3+clamp((weight()-1200)/900,0,2)*.6; if(S.oxen<4&&!rest)o+=1.5; if(has('oxen')&&o>0)o*=.55; return o }
 const canCutHay=()=>S.grass>=.45&&S.hay<4&&S.hayDay!==S.day&&S.oxen>0;
 function cutHay(){ S.hayDay=S.day; S.slow=.5; tire(7); S.hay=Math.min(4,S.hay+2); note('Cut hay for the road ahead.'); return 'You cut with knives and one good scythe, and tie it in blankets. Two days of feed, riding on top of the load.' }
 
