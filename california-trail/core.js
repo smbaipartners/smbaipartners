@@ -69,7 +69,7 @@ function newRun({trailId,personaId,companions,gearIds,dateIx=0,leaderName,kind='
   S.water=waterCap()*FILL[S.fill]; S.src=node().wq||'clear'; S.wq=S.src; S.grass=localGrass(); note(`Set out from ${node().name}.`); return S;
 }
 /* fields added since the first version, so older saves still load */
-function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[],grass:.6,hay:0,habit:1,herd:1,left:[],campDay:0,kind:'mixed',era:false,learn:100,goods:0,errs:{},fruit:40,fresh:75,loaded:false,asked:true,swim:null}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; if(!s.guides)s.guides=s.day>0?GUIDES.filter(g=>g.trail===s.trail).map(g=>g.id):[]; return s }
+function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[],grass:.6,hay:0,habit:1,herd:1,left:[],campDay:0,kind:'mixed',era:false,learn:100,goods:0,errs:{},fruit:40,fresh:75,loaded:false,asked:true,swim:null,camped:false}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; if(!s.guides)s.guides=s.day>0?GUIDES.filter(g=>g.trail===s.trail).map(g=>g.id):[]; return s }
 function note(t){ S.log.unshift({d:S.date,t}); if(S.log.length>80)S.log.pop() }
 
 /* ---------- people ---------- */
