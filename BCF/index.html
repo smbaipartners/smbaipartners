@@ -31,6 +31,13 @@
         .sample { font-size: 13px; color: #6b7280; }
         .tip-num { width: 2.25rem; height: 2.25rem; flex: none; border-radius: 9999px; background: #e0ecff; color: #2A4B8D; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: 'Poppins', sans-serif; }
         .price { font-family: 'Poppins', sans-serif; font-weight: 700; color: #2A4B8D; }
+        .swipe { display: none; }
+        @media (max-width: 640px) {
+            .shot { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .shot svg { min-width: 560px; }
+            .shot.wide svg { min-width: 680px; }
+            .swipe { display: inline; }
+        }
         @media print { header, footer { display: none !important; } }
     </style>
 </head>
@@ -180,7 +187,7 @@
                                     </g>
                                 </svg>
                             </div>
-                            <figcaption class="mt-2 sample">Example mockup with sample data.</figcaption>
+                            <figcaption class="mt-2 sample">Example mockup with sample data.<span class="swipe"> Swipe sideways to see all of it.</span></figcaption>
                         </figure>
                     </article>
 
@@ -241,7 +248,7 @@
                                     </g>
                                 </svg>
                             </div>
-                            <figcaption class="mt-2 sample">Example mockup with sample data.</figcaption>
+                            <figcaption class="mt-2 sample">Example mockup with sample data.<span class="swipe"> Swipe sideways to see all of it.</span></figcaption>
                         </figure>
                     </article>
 
@@ -298,7 +305,7 @@
                                     </g>
                                 </svg>
                             </div>
-                            <figcaption class="mt-2 sample">Example mockup with sample data.</figcaption>
+                            <figcaption class="mt-2 sample">Example mockup with sample data.<span class="swipe"> Swipe sideways to see all of it.</span></figcaption>
                         </figure>
                     </article>
 
@@ -354,7 +361,7 @@
                                     </g>
                                 </svg>
                             </div>
-                            <figcaption class="mt-2 sample">Example mockup with sample data.</figcaption>
+                            <figcaption class="mt-2 sample">Example mockup with sample data.<span class="swipe"> Swipe sideways to see all of it.</span></figcaption>
                         </figure>
                     </article>
                 </div>
@@ -369,7 +376,7 @@
                     <p class="mt-4 text-lg text-gray-300">Everything above rolls up to one easy to use dashboard, so you can track your return on investment at a glance.</p>
                 </div>
                 <figure class="mt-12 max-w-4xl mx-auto">
-                    <div class="shot">
+                    <div class="shot wide">
                         <svg viewBox="0 0 800 420" role="img" aria-labelledby="d1t">
                             <title id="d1t">Example: a return on investment dashboard with monthly sales by channel</title>
                             <rect width="800" height="36" fill="#f3f4f6"/>
@@ -416,7 +423,7 @@
                             </g>
                         </svg>
                     </div>
-                    <figcaption class="mt-2 text-sm text-gray-400">Example mockup with sample data, not Bear Creek Farm's numbers.</figcaption>
+                    <figcaption class="mt-2 text-sm text-gray-400">Example mockup with sample data, not Bear Creek Farm's numbers.<span class="swipe"> Swipe sideways to see all of it.</span></figcaption>
                 </figure>
             </div>
         </section>
