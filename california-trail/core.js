@@ -61,7 +61,7 @@ function newRun({trailId,personaId,companions,gearIds,dateIx=0,leaderName,kind='
   const t=TRAILS.find(x=>x.id===trailId), p=PERSONAS.find(x=>x.id===personaId), d=t.dates[dateIx]||t.dates[0];
   S={v:1,trail:trailId,persona:personaId,node:t.start,leg:null,date:Date.UTC(t.year,d[0]-1,d[1]),day:0,miles:0,
     party:[mkPerson({name:leaderName||p.person,leader:true,role:p.name,trait:null,perks:[...p.perks],aim:p.aim,look:p.look,f:!!p.f}),...companions],
-    food:0,meat:0,water:70,ammo:0,meds:0,clothes:0,parts:0,oxen:0,oxHp:100,wagon:100,cash:p.cash,pelts:[],
+    food:0,meat:0,water:70,ammo:0,meds:0,clothes:0,parts:0,oxen:0,oxHp:100,oxfix:1,wagon:100,cash:p.cash,pelts:[],
     pace:1,rations:1,night:false,gear:gearIds,ups:[],weather:'clear',temp:65,log:[],graves:[],recent:[],refugees:0,saved:0,
     stats:{shots:0,hits:0,clean:0,long:0,fish:0,bigFish:0,meat:0},phase:'shop',crossed:false,huntDay:-9,fishDay:-9,matchAt:null,fruit:0,fresh:100,loaded:false,asked:false,guides:[],kind,era,learn:0,goods:kind==='family'&&!t.foot?300:0,widowDay:int(12,26)}; upgradeSave(S); if(personaId==='widow'&&!spouse())widowed();
   if(t.foot){ S.cash=Math.min(S.cash,260); S.meds=1; }
