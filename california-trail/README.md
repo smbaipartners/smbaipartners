@@ -9,7 +9,10 @@ A single-player browser game in the spirit of The Oregon Trail. No build step an
 | `events.js` | Trail events and their choices |
 | `hunt.js` | Rifle engine: hunting, wolves at night, shooting matches |
 | `fish.js` | Fishing |
-| `art.js` | Pixel scene, portraits, sound |
+| `paint.js` | Drawing engine: sculpted sprites, plants, mountains, ground, sky |
+| `figures.js` | Animals, people, wagon, portraits |
+| `land.js` | Landmarks and forts |
+| `art.js` | The trail scene, weather, light, sound |
 | `game.js` | Screens, flow, saving |
 
 Saves live in `localStorage`, plus a private cloud copy when it runs as a claude.ai artifact.

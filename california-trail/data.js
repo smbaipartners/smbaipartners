@@ -170,9 +170,9 @@ const AILS = {
 /* ---------- species. H,L,D in yards: shoulder height, body length, depth ---------- */
 const SPECIES = {
   bison:{name:'Bison',H:1.85,L:2.5,D:1.15,neck:.5,head:.62,leg:.2,coat:'#5a3a22',dark:'#2a1a12',belly:'#3c2616',hump:.32,horn:'bison',mane:1,meat:420,hide:9,wary:.35,speed:11,herd:[3,6]},
-  deer:{name:'Mule deer',H:1.08,L:1.35,D:.5,neck:.62,head:.33,leg:.085,coat:'#a3774a',dark:'#5e4127',belly:'#dcc6a2',rump:'#efe3cb',horn:'deer',meat:85,hide:3,wary:.75,speed:14,herd:[2,4]},
-  elk:{name:'Elk',H:1.6,L:2,D:.78,neck:.85,head:.46,leg:.12,coat:'#a77f52',dark:'#4a3020',belly:'#73522f',rump:'#e8d4ac',horn:'elk',mane:.6,meat:230,hide:5,wary:.65,speed:13,herd:[2,4]},
-  antelope:{name:'Pronghorn',H:.98,L:1.2,D:.48,neck:.5,head:.32,leg:.07,coat:'#c88a4b',dark:'#4f3521',belly:'#f6ead4',rump:'#fff6e6',horn:'prong',bands:1,meat:50,hide:2,wary:.95,speed:19,herd:[3,6]},
+  deer:{name:'Mule deer',H:1.08,L:1.35,D:.54,neck:.44,head:.33,leg:.085,coat:'#a3774a',dark:'#5e4127',belly:'#dcc6a2',rump:'#efe3cb',horn:'deer',meat:85,hide:3,wary:.75,speed:14,herd:[2,4]},
+  elk:{name:'Elk',H:1.6,L:2,D:.78,neck:.62,head:.46,leg:.12,coat:'#a77f52',dark:'#4a3020',belly:'#73522f',rump:'#e8d4ac',horn:'elk',mane:.6,meat:230,hide:5,wary:.65,speed:13,herd:[2,4]},
+  antelope:{name:'Pronghorn',H:.98,L:1.2,D:.5,neck:.36,head:.32,leg:.07,coat:'#c88a4b',dark:'#4f3521',belly:'#f6ead4',rump:'#fff6e6',horn:'prong',bands:1,meat:50,hide:2,wary:.95,speed:19,herd:[3,6]},
   bighorn:{name:'Bighorn',H:1.02,L:1.4,D:.56,neck:.4,head:.34,leg:.1,coat:'#8f7253',dark:'#57432f',belly:'#cdbb9c',rump:'#efe6d2',horn:'ram',meat:90,hide:4,wary:.8,speed:12,herd:[2,4]},
   rabbit:{name:'Jackrabbit',H:.34,L:.5,D:.24,neck:.1,head:.17,leg:.04,coat:'#a18a68',dark:'#5a4a36',belly:'#e0d3ba',horn:'ears',meat:4,hide:0,wary:.55,speed:13,herd:[2,4]},
   grizzly:{name:'Grizzly',H:1.25,L:1.9,D:.85,neck:.35,head:.5,leg:.21,coat:'#7a5230',dark:'#3e2817',belly:'#573820',hump:.16,horn:'bear',meat:180,hide:22,wary:.3,speed:12,herd:[1,1],danger:1},
