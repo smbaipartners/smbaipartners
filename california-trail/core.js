@@ -21,7 +21,7 @@ const oddsWord = p => { p=luck(p); return p>.85?'near certain':p>.68?'good odds'
 const canShoot = p => p.alive && !(p.ail && ['cholera','snake'].includes(p.ail.id));
 const effAim = p => clamp(p.aim - (p.ail?.id==='arm'?4:p.ail?1.5:0) - (p.st<30?1.5:0), .5, 10);
 const bestShot = () => alive().filter(canShoot).sort((a,b)=>effAim(b)-effAim(a))[0] || alive()[0];
-const aimOdds = (base=.3,per=.065) => base + effAim(bestShot())*per;   // marksmanship drives trail events too
+const aimOdds = (base=.3,per=.065) => (S.loaded?.06:0) + base + effAim(bestShot())*per;   // marksmanship drives trail events too
 const dateStr = (d=S.date) => new Date(d).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
 const isSnowSeason = () => { const sn=trail().snow; return sn ? S.date >= Date.UTC(trail().year,sn[0]-1,sn[1]) : false };
 const FILL=[.33,.66,1];
@@ -63,13 +63,13 @@ function newRun({trailId,personaId,companions,gearIds,dateIx=0,leaderName,kind='
     party:[mkPerson({name:leaderName||p.person,leader:true,role:p.name,trait:null,perks:[...p.perks],aim:p.aim,look:p.look,f:!!p.f}),...companions],
     food:0,meat:0,water:70,ammo:0,meds:0,clothes:0,parts:0,oxen:0,oxHp:100,wagon:100,cash:p.cash,pelts:[],
     pace:1,rations:1,night:false,gear:gearIds,ups:[],weather:'clear',temp:65,log:[],graves:[],recent:[],refugees:0,saved:0,
-    stats:{shots:0,hits:0,clean:0,long:0,fish:0,bigFish:0,meat:0},phase:'shop',crossed:false,huntDay:-9,fishDay:-9,matchAt:null,guides:[],kind,era,learn:0,goods:kind==='family'&&!t.foot?300:0,widowDay:int(12,26)}; upgradeSave(S); if(personaId==='widow'&&!spouse())widowed();
+    stats:{shots:0,hits:0,clean:0,long:0,fish:0,bigFish:0,meat:0},phase:'shop',crossed:false,huntDay:-9,fishDay:-9,matchAt:null,fruit:0,fresh:100,loaded:false,asked:false,guides:[],kind,era,learn:0,goods:kind==='family'&&!t.foot?300:0,widowDay:int(12,26)}; upgradeSave(S); if(personaId==='widow'&&!spouse())widowed();
   if(t.foot){ S.cash=Math.min(S.cash,260); S.meds=1; }
   if(gear('chest')) S.meds+=5;
   S.water=waterCap()*FILL[S.fill]; S.src=node().wq||'clear'; S.wq=S.src; S.grass=localGrass(); note(`Set out from ${node().name}.`); return S;
 }
 /* fields added since the first version, so older saves still load */
-function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[],grass:.6,hay:0,habit:1,herd:1,left:[],campDay:0,kind:'mixed',era:false,learn:100,goods:0,errs:{}}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; if(!s.guides)s.guides=s.day>0?GUIDES.filter(g=>g.trail===s.trail).map(g=>g.id):[]; return s }
+function upgradeSave(s){ const d={fill:1,boil:false,fuel:4,oxDry:true,wq:'clear',src:'clear',slow:1,seek:{},rolls:[],grass:.6,hay:0,habit:1,herd:1,left:[],campDay:0,kind:'mixed',era:false,learn:100,goods:0,errs:{},fruit:40,fresh:75,loaded:false,asked:true,swim:null}; for(const k in d)if(s[k]===undefined)s[k]=d[k]; if(!s.guides)s.guides=s.day>0?GUIDES.filter(g=>g.trail===s.trail).map(g=>g.id):[]; return s }
 function note(t){ S.log.unshift({d:S.date,t}); if(S.log.length>80)S.log.pop() }
 
 /* ---------- people ---------- */
@@ -79,7 +79,7 @@ function tire(n){ alive().forEach(p=>p.st=clamp(p.st-n*(p.trait==='tireless'?.6:
 function sicken(p,id){ if(!p||!p.alive||p.ail)return false; p.ail={id,left:AILS[id].days}; p.why=AILS[id].name; note(`${p.name} has ${AILS[id].name}.`); return true }
 function well(){ return alive().filter(p=>!p.ail) }
 function treat(p){
-  if(S.meds<1||!p.ail)return null; S.meds--;
+  if(S.meds<1||!p.ail)return null; if(p.ail.id==='scurvy'&&S.fresh<30)return `Medicine does nothing for scurvy. ${p.name} needs fruit, or something green.`; S.meds--;
   const sure=has('medic')||gear('chest');
   if(sure||roll(.72)){ const n=AILS[p.ail.id].name; p.ail=null; p.hp=clamp(p.hp+18); return `${p.name} is over ${n}.` }
   p.ail.left=Math.max(1,p.ail.left-2); return `The dose does little. ${p.name} is still suffering.`;
@@ -128,6 +128,11 @@ const grazing=()=>clamp(S.grass*HABIT[S.habit].g*HERD[S.herd].g,0,1.1);
 function oxDrain(graze,rest,eff){ let o=rest?-9*graze-.5:eff*.42+.8-graze*3.7+(weight()>2100?1.2:0); if(S.oxen<4&&!rest)o+=1.5; if(has('oxen')&&o>0)o*=.55; return o }
 const canCutHay=()=>S.grass>=.45&&S.hay<4&&S.hayDay!==S.day&&S.oxen>0;
 function cutHay(){ S.hayDay=S.day; S.slow=.5; tire(7); S.hay=Math.min(4,S.hay+2); note('Cut hay for the road ahead.'); return 'You cut with knives and one good scythe, and tie it in blankets. Two days of feed, riding on top of the load.' }
+
+const dietWord=f=>f>=60?'Good':f>=45?'Plain':f>=25?'Poor':'Scurvy';
+const greensHere=()=>{const m=new Date(S.date).getUTCMonth();return !trail().foot&&!isDry()&&['prairie','mountain','sierra','valley','high'].includes(biomeId())&&m>=3&&m<=9};
+const canGreens=()=>greensHere()&&S.day-(S.greenDay??-9)>=4;
+function gatherGreens(){ S.greenDay=S.day; S.slow=.5; tire(5); const n=Math.round(rnd(14,34)); S.fresh=clamp(S.fresh+n); mood(2); note('Gathered greens.'); return n>24?'Wild onions, cress from the spring, and a sackful of something like spinach. Everyone smells of onions and feels better.':'Not much but wild onions, and you are glad of them.' }
 
 /* ---------- choosing a camp ---------- */
 function campOptions(){ const b=biomeId(), L=LAND[b], sure=has('scout'), book=!sure&&S.leg?believed(S.leg):null, wet=p=>Math.random()<p?(sourceAt({...S.leg,dry:0},S.leg.done,[0,rnd(),rnd()])||'clear'):null, far=Math.round(rnd(4,7)), off=Math.round(rnd(2,4)), trees=L.fuel>=1;
@@ -209,10 +214,13 @@ function day(rest=false,hold=false){   // hold: a working day in one place (hunt
   const R=RATION[S.rations], P=hold?{st:0}:PACE[S.pace], dry=isDry();
   if(!rest&&!hold&&S.leg){ out.moved=Math.min(milesPerDay()*S.slow,S.leg.miles-S.leg.done); S.slow=1; S.leg.done+=out.moved; S.miles+=out.moved }
   /* food: fresh meat first, and it spoils. A day in camp dries it into jerky. */
-  let need=foodPerDay(); const fromMeat=Math.min(S.meat,need); S.meat-=fromMeat; need-=fromMeat;
+  let need=foodPerDay(); const allFood=need, fromMeat=Math.min(S.meat,need); S.meat-=fromMeat; need-=fromMeat;
   const fromFood=Math.min(S.food,need); S.food-=fromFood; need-=fromFood; const starving=need>.5;
   if(rest&&S.meat>5){ const j=Math.min(S.meat,220); S.meat-=j; S.food+=j*.6; out.notes.push(`Dried ${Math.round(j*.6)} lb of jerky.`) }
   else if(S.meat>0){ S.meat*=S.temp<38?.98:.84; if(S.meat<3)S.meat=0 }
+  /* diet. Flour and bacon will keep you walking, and give you scurvy. Fruit, fresh meat and greens hold it off. */
+  if(!trail().foot){ const was=S.fresh; let f=-1.25; if(S.fruit>0){S.fruit=Math.max(0,S.fruit-.13*alive().length);f+=1.55} f+=1.1*fromMeat/Math.max(.1,allFood); S.fresh=clamp(S.fresh+f);
+    if(was>=45&&S.fresh<45)out.notes.push('Gums are sore, and nobody has much spring. It has been flour and bacon for too long.'); if(was>=25&&S.fresh<25)out.notes.push('Old scars are opening. That is scurvy coming.') }
   /* water */
   topUpRolls(); const wr=S.rolls.shift(), src=S.leg?(dry?null:sourceAt(S.leg,S.leg.done,wr)):(node().wq||'clear'), was=S.src; S.src=src;
   let parched=false, oxParched=false, drank=src||S.wq;
@@ -237,7 +245,7 @@ function day(rest=false,hold=false){   // hold: a working day in one place (hunt
   const kin=kinAlive(), tended=S.kind==='family'&&kin>1; if(S.kind==='company'&&!trail().foot&&S.learn<100){ S.learn=Math.min(100,S.learn+1.6); if(S.learn===100)out.notes.push('The bread is bread now, and the shirts come back cleaner than they went. Your company has learned to keep house.') }
   for(const p of alive()){
     /* stamina, morale, hygiene */
-    let st=trail().foot||rest?0:HABIT[S.habit].st+(S.kind==='company'?0:HERD[S.herd].st); st+=rest?11:-P.st*(P.st>0?clamp(p.st/55,.25,1.3):1); if(S.rations===2)st+=2; if(S.rations===0)st-=3; if(p.trait==='hearty')st+=1.5; if(p.trait==='tireless'&&st<0)st*=.6; if(up('springs')&&!rest)st+=1.5; if(hot)st-=has('heat')?1:2.5; if(trail().foot&&!rest)st-=1.5;
+    let st=trail().foot||rest?0:HABIT[S.habit].st+(S.kind==='company'?0:HERD[S.herd].st); st+=rest?11:-P.st*(P.st>0?clamp(p.st/55,.25,1.3):1); if(S.rations===2)st+=2; if(S.rations===0)st-=3; if(p.trait==='hearty')st+=1.5; if(p.trait==='tireless'&&st<0)st*=.6; if(up('springs')&&!rest)st+=1.5; if(hot)st-=has('heat')?1:2.5; if(S.fresh<40)st-=.8; if(trail().foot&&!rest)st-=1.5;
     p.st=clamp(p.st+st+1.2);
     let mo=R.mo+(rest?4:-.7)+(p.trait==='cheerful'?1.2:p.trait==='gloomy'?-1:0)+(has('music')?1.2:0)+(gear('fiddle')?.8:0)-(['rain','storm','blizzard','dust'].includes(S.weather)?1.8:0)-(p.hy<30?1:0)+(kin>2?.5:0)-(S.kind==='company'?.2:0)+(p.perks.includes('resolve')?.8:0);
     p.mo=clamp(p.mo+mo);
@@ -249,19 +257,20 @@ function day(rest=false,hold=false){   // hold: a working day in one place (hunt
     if(parched){h-=has('heat')?12:18;p.why='thirst';p.st=clamp(p.st-14);p.mo=clamp(p.mo-8)}
     if(cold){ let c=(S.weather==='blizzard'?8:S.weather==='snow'?3.5:2)*(1-clad*.8); if(trail().foot)c*=2.6; if(has('cold'))c*=.6; if(gear('bearcoat'))c*=.5; h-=c; if(c>1.5){p.why='cold'; if(Math.random()<.035*c*.5)sicken(p,'frost')} }
     if(p.ail){ const a=AILS[p.ail.id]; h-=a.hp*(rest?.72:1)*(has('nurse')||has('medic')?.75:1); p.why=a.name; if(a.hp>3&&Math.random()<(has('medic')?.08:has('nurse')?.14:tended?.165:.2)){h-=a.hp*3;out.notes.push(`${p.name} took a bad turn in the night.`)} p.st=clamp(p.st-a.st*.5);
-      p.ail.left-=(rest?1.7:1)*(has('medic')?1.6:has('nurse')?1.3:tended?1.15:1); if(p.ail.left<=0){out.notes.push(`${p.name} is over ${a.name}.`);p.ail=null} }
+      p.ail.left-=(p.ail.id==='scurvy'?S.fresh<30?0:S.fresh>45?3:1:1)*(rest?1.7:1)*(has('medic')?1.6:has('nurse')?1.3:tended?1.15:1); if(p.ail.left<=0){out.notes.push(`${p.name} is over ${a.name}.`);p.ail=null} }
     if(h<0&&p.trait==='stout')h*=.7; if(h<0&&p.perks.includes('resolve'))h*=.8;
     p.hp=clamp(p.hp+h);
     /* new sickness */
     if(!p.ail&&!parched&&Math.random()<risk*(p.trait==='frail'?1.6:1)*(S.refugees?.8:1)){ const id=drank==='foul'&&(S.leg?.cholera||Math.random()<.35)?'cholera':'dysentery'; if(sicken(p,id)){ p.bad=drank; out.notes.push(`${p.name} has ${AILS[id].name}, from the water.`) } }
+    if(!p.ail&&S.fresh<25&&Math.random()<.004+.022*(1-S.fresh/25)&&sicken(p,'scurvy'))out.notes.push(`${p.name} has scurvy.`);
     if(!p.ail){ let r=.0048+(100-p.hy)*.00015+(p.st<25?.004:0)+(p.hp<40?.004:0); if(p.trait==='frail')r*=1.8; if(has('clean'))r*=.6; if(rest)r*=.7;
-      if(Math.random()<r){ const pool=['fever','measles']; if(hot)pool.push('heat','heat','heat'); if(S.day>75)pool.push('scurvy'); const id=pick(pool); if(sicken(p,id))out.notes.push(`${p.name} has ${AILS[id].name}.`) } }
+      if(Math.random()<r){ const pool=['fever','measles']; if(hot)pool.push('heat','heat','heat'); const id=pick(pool); if(sicken(p,id))out.notes.push(`${p.name} has ${AILS[id].name}.`) } }
   }
   if(S.refugees&&(starving||S.weather==='blizzard')&&Math.random()<.3){ S.refugees--; out.notes.push('One of the survivors did not wake this morning.'); note('Lost one of the survivors.'); mood(-12) }
   if(starving)out.notes.push('There is nothing left to eat.');
   if(parched)out.notes.push('The water is gone.'); else if(oxParched&&S.oxDry)out.notes.push('There is not enough water left for the oxen.');
   reap(out);
-  if(S.leg&&S.leg.done>=S.leg.miles-.01&&alive().length){ out.arrived=true; const bk=believed(S.leg); if(bk?.wrong&&bk.g)note(bk.dry!==(S.leg.dry||0)?`${bk.g.name} gives ${bk.dry} miles without water. It was ${S.leg.dry}.`:bk.miles!==S.leg.miles?`${bk.g.name} calls it ${bk.miles} miles. It was ${S.leg.miles}.`:`${bk.g.name} was wrong about the water.`); S.node=S.leg.to; S.leg=null; S.night=false; S.src=node().wq||'clear'; fillKegs(S.src); S.grass=localGrass(); S.crossed=false; S.phase='stop'; note(`Reached ${node().name}.`); if(node().cache)S.food+=90 }
+  if(S.leg&&S.leg.done>=S.leg.miles-.01&&alive().length){ out.arrived=true; const bk=believed(S.leg); if(bk?.wrong&&bk.g)note(bk.dry!==(S.leg.dry||0)?`${bk.g.name} gives ${bk.dry} miles without water. It was ${S.leg.dry}.`:bk.miles!==S.leg.miles?`${bk.g.name} calls it ${bk.miles} miles. It was ${S.leg.miles}.`:`${bk.g.name} was wrong about the water.`); S.node=S.leg.to; S.leg=null; S.night=false; S.src=node().wq||'clear'; fillKegs(S.src); S.grass=localGrass(); S.crossed=false; S.phase='stop'; note(`Reached ${node().name}.`); if(node().cache)S.food+=90; if(S.node==='slc'){S.fresh=100;note('Fresh peas, onions and potatoes. People eat them like candy.')} }
   return out;
 }
 function reap(out){ for(const p of alive()) if(p.hp<=0){ p.alive=false; out.deaths.push(p); S.graves.push({name:p.name,why:p.why||'exhaustion',d:S.date,near:S.leg?trail().nodes[S.leg.to].name:node().name}); note(`${p.name} died of ${p.why||'exhaustion'}.`); mood(-22); grieve(p) } return out }
@@ -273,20 +282,28 @@ function depart(ix){ const r=node().next[ix]; S.leg={...r,done:0}; S.seller=r.dr
 const stuck = () => !trail().foot && S.oxen<1;
 
 /* ---------- river ---------- */
-function riverNow(){ const r=node().river; if(!S.riverAt||S.riverAt.n!==S.node){ const wet={rain:.8,storm:1.6}[S.weather]||0; S.riverAt={n:S.node,ft:+(r.ft*rnd(.8,1.25)+wet).toFixed(1),w:r.w} } return S.riverAt }
+function riverNow(){ const r=node().river; if(!S.riverAt||S.riverAt.n!==S.node){ const wet={rain:.8,storm:1.6}[S.weather]||0, m=new Date(S.date).getUTCMonth(), melt=r.swift?(m===5?1.15:m===4||m===6?1:.62):1; S.riverAt={n:S.node,ft:+(r.ft*melt*rnd(.85,1.2)+wet).toFixed(1),w:r.w,line:r.line?Math.max(m===5?2:1,int(...r.line)):0} } return S.riverAt }
 function riverOdds(how){ const r=riverNow(); let p;
-  if(how==='ford') p=r.ft<2.5?.96:r.ft<3.5?.84:r.ft<4.5?.58:.2; else if(how==='float') p=r.ft<2?.6:.8-(r.w>250?.1:0)-(r.ft>7?.05:0)+(has('repair')?.08:0); else p=.97;
+  if(how==='ford') p=r.ft<2.5?.96:r.ft<3.5?.84:r.ft<4.5?.58:.2; else if(how==='float') p=r.ft<2?.6:.8-(r.w>250?.1:0)-(r.ft>7?.05:0)+(has('repair')?.08:0); else if(how==='raft') p=.86+(has('repair')?.05:0); else p=.97; if(node().river.swift&&(how==='ford'||how==='float'))p-=.08;
   if(weight()>2100&&how!=='ferry')p-=.07; if(has('scout')&&how==='ford')p+=.05; return p }
 function crossRiver(how){
-  const p=riverOdds(how); S.crossed=true;
+  const p=riverOdds(how); S.crossed=true; if(node().river.swift&&how!=='ford'&&S.oxen)S.swim=S.node;
   if(how==='ferry')S.cash-=node().river.ferry; if(how==='float')tire(6);
-  if(roll(p)) return {ok:true,text:how==='ferry'?'The ferryman leans on his pole and says nothing the whole way. You are across, and dry.':how==='float'?'Caulked with tar and rags, the wagon bobs over like a fat white duck. Everyone cheers when it bumps ashore.':'The lead oxen snort, step in, and keep going. Water hisses at the axles and then falls away.'};
+  if(roll(p)) return {ok:true,text:how==='ferry'?'The ferryman leans on his pole and says nothing the whole way. You are across, and dry.':how==='raft'?'Eleven cottonwood logs and every rope you own. It handles like a barn door, and it gets you there.':how==='float'?'Caulked with tar and rags, the wagon bobs over like a fat white duck. Everyone cheers when it bumps ashore.':'The lead oxen snort, step in, and keep going. Water hisses at the axles and then falls away.'};
   const k=up('cover')?.5:1, lostF=Math.round(S.food*rnd(.12,.35)*k), lostA=Math.round(S.ammo*rnd(.1,.4)*k); S.food-=lostF; S.ammo-=lostA; S.wagon=clamp(S.wagon-rnd(10,28));
   let t=`The current takes hold and the wagon tips. You lose ${lostF} lb of food and ${lostA} rifle balls.`;
   if(Math.random()<.35&&S.oxen>1){S.oxen--;t+=' An ox is drowned in the traces.'}
   if(Math.random()<.4){const v=pick(alive());hurt(v,rnd(20,45),'drowning');t+=` ${v.name} is dragged under and pulled out half drowned.`}
   mood(-8); return {ok:false,text:t};
 }
+
+/* at the big rivers the wagon goes over dry and the oxen have to swim, with somebody in the water beside them */
+const swimmers=()=>alive().filter(p=>!p.ail&&p.hp>30).sort((a,b)=>b.st+b.hp-a.st-a.hp).slice(0,3);
+const swimOdds=(p,dawn)=>clamp(.5+p.st*.0018+p.hp*.0008+(has('oxen')?.1:0)+(dawn?.12:0)-(riverNow().ft>6?.08:0),.1,.95);
+function swimStock(p,dawn){ const ok=roll(swimOdds(p,dawn)); S.swim=null; p.st=clamp(p.st-22); S.oxHp=clamp(S.oxHp-8); const f=p.name.split(' ')[0];
+  if(ok){ mood(4); note('Swam the oxen across.'); return `${f} goes in to the neck with a hand on the lead ox's horn. For a while there is nothing to see but heads. Then they are walking, and then they are shaking themselves all over everyone.` }
+  const n=Math.min(S.oxen-1,Math.random()<.35?2:1); let t='Halfway over the leaders turn back on the others, and the whole string goes around in the current.'; if(n>0&&Math.random()<.65){ S.oxen-=n; t+=` ${n>1?'Two oxen are':'One ox is'} carried off, and you do not see ${n>1?'them':'it'} again.` }
+  if(Math.random()<.55){ hurt(p,rnd(30,112),'drowning'); t+=p.hp<=0?` ${f} goes under between two of them. It is a quarter of a mile before anyone can reach the place.`:` ${f} is kicked, goes under, and is dragged out blue a long way down.` } mood(-7); return t }
 
 /* ---------- score ---------- */
 function finalScore(){

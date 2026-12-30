@@ -22,4 +22,6 @@ Party types: `KINDS`, `WOMEN` (share of women among strangers, by year) and `HOM
 
 Guidebooks: `GUIDES` in `data.js` (price, error rates, which legs they cover). `believed()` in `core.js` gives what the party thinks about a leg, right or wrong; screens should show that and not the true numbers.
 
+Big rivers: `swift` and `line` on a node's `river`; `swimStock()` in `core.js`. Rifles: `S.loaded` and `gunRisk()` in `events.js`. Diet: `S.fresh` (0 to 100), `S.fruit` and `gatherGreens()` in `core.js`.
+
 **Common changes.** Difficulty: `PACE`, `RATION` and `day()` in `core.js`, `AILS` in `data.js`. Rifle feel: `sway`, `relTime`, `drop` and `drift` in `hunt.js`. New event: add an entry to `EVENTS`. New trail: add an entry to `TRAILS`; stops are linked by `next`.

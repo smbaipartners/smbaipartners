@@ -63,9 +63,9 @@ const Rifle = {
     if(o.mode==='match')this.boards=[50,75,100,125,150].map((d,i)=>({d,X:(i-2)*d*.045,hit:null}));
     else this.spawn();
     this.size(); this.ro?.disconnect(); this.ro=new ResizeObserver(()=>this.size()); this.ro.observe(el); this.bind(el); this.last=performance.now(); this.loop(this.last);
-    this.say(o.mode==='hunt'?`${SPECIES[o.species].name} ahead. Get close, get steady, take your time.`:o.mode==='wolves'?'Here they come. The others will hand you loaded rifles.':'Five boards, fifty to a hundred and fifty yards. One ball each.',4);
+    this.say(o.mode==='hunt'?`${SPECIES[o.species].name} ahead. Get close, get steady, take your time.`:o.mode==='wolves'?o.cold?'The rifles are empty. Load, quickly.':'Here they come. The others will hand you loaded rifles.':'Five boards, fifty to a hundred and fifty yards. One ball each.',4);
   },
-  spawn(){ const o=this.o, sp=SPECIES[o.species], n=int(...sp.herd), base=o.mode==='wolves'?110:sp.H<.5?rnd(38,60):rnd(95,165), cx=rnd(-.1,.1)*base;
+  spawn(){ const o=this.o; if(o.cold)this.reload=this.reloadT=4.5; const  sp=SPECIES[o.species], n=int(...sp.herd), base=o.mode==='wolves'?110:sp.H<.5?rnd(38,60):rnd(95,165), cx=rnd(-.1,.1)*base;
     for(let i=0;i<n;i++)this.beasts.push({sp,X:o.mode==='wolves'?rnd(-.24,.24)*base:cx+rnd(-1,1)*(5+n*2.6*Math.max(.6,sp.H)),d:base+rnd(-10,14)*(sp.H<.5?.5:1)+(o.mode==='wolves'?i*13:0),dir:Math.random()<.5?1:-1,st:'graze',tm:rnd(1,5),head:.9,gait:rnd(6),amp:0,alert:rnd(.05),hp:1,size:rnd(.92,1.08),dead:0,id:i}) },
   size(){ const r=this.cv.parentElement.getBoundingClientRect(); this.q0=r.width<700?1.4:1.9; this.W=Math.ceil(r.width/this.q0); this.H=Math.ceil(r.height/this.q0); this.cv.width=this.W; this.cv.height=this.H; this.f=Math.max(this.W,this.H*.95)*2.05 },
   say(t,s=2.6){ this.q('gmsg').textContent=t; this.msgT=s },
