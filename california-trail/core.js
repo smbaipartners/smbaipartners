@@ -108,7 +108,7 @@ function tire(n){ alive().forEach(p=>p.st=clamp(p.st-n*(p.trait==='tireless'?.6:
 function sicken(p,id){ if(!p||!p.alive||p.ail)return false; p.ail={id,left:AILS[id].days}; p.why=AILS[id].name; note(`${p.name} has ${AILS[id].name}.`); return true }
 function well(){ return alive().filter(p=>!p.ail) }
 /* doctoring, 0 to 10: everyone knows a little, a midwife a good deal, a doctor most of it. It grows with practice */
-const care=p=>clamp((p.perks.includes('medic')?9:p.perks.includes('nurse')?7:1+[...p.name].reduce((n,c)=>n+c.charCodeAt(0),0)%4)+(p.care||0),0,10);
+const care=p=>clamp((p.perks.includes('medic')?9:p.perks.includes('nurse')?7:1+[...(p.leader?p.role:p.name.split(' ')[0])].reduce((n,c)=>n+c.charCodeAt(0),0)%4)+(p.care||0),0,10);
 /* whoever is best placed to look after p. The sick make poor nurses, and worse ones of themselves */
 function carer(p){ const a=alive().filter(x=>x!==p).map(x=>({p:x,n:Math.max(0,care(x)-(x.ail?2:0))})).sort((x,y)=>y.n-x.n)[0]; return a||{p,n:Math.max(0,care(p)-3),self:true} }
 const doseUseless=p=>p.ail?.id==='scurvy'&&S.fresh<30;
