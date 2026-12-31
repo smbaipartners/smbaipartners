@@ -181,7 +181,7 @@ function travelDay(){ if(needsYou()){ go=false; attend(()=>road(true)); return }
   if(campDue()){campChoice();return}
   const e=rollEvent(); if(e){go=false;event(e);return} if(S.day%4===0)save() }
 function arrive(){ go=false; Snd.susanna(); if(node().cache)note('Found the cache of food where you left it.'); stop() }
-function event(e){ Snd.tone(392,0,.12,.05);Snd.tone(523,.1,.2,.05); show('event',{title:e.title,html:`<p>${esc(e.text)}</p>`,acts:e.choices.map(c=>({t:c.t,need:c.need,sub:[c.p!==undefined?oddsWord(c.p):'',c.sub].filter(Boolean).join('. ').replace(/^./,m=>m.toUpperCase()),fn:()=>{const r=c.do(); if(r&&r.go==='wolves'){wolves();return} outcome(e.title,r)}}))}) }
+function event(e){ Snd.tone(392,0,.12,.05);Snd.tone(523,.1,.2,.05); show('event',{title:e.title,html:`<p>${esc(e.text)}</p>`,acts:e.choices.map(c=>({t:c.t,need:c.need,sub:[c.p!==undefined?oddsWord(c.p):'',c.sub].filter(Boolean).join('. ').replace(/^./,m=>m.toUpperCase()),fn:()=>{const r=c.do(); if(r&&r.now){event(r.now);return} if(r&&r.go){ const on=r.go==='wolves'?wolves:()=>event(EVENTS.find(x=>x.id===r.go).make()); if(r.text)outcome(e.title,r.text,on); else on(); return } outcome(e.title,r)}}))}) }
 function outcome(title,text,then){ const x=reap({deaths:[]}); if(S.stats.bear)P.st.bear=1; deeds(); if(S.leg)S.leg.done=Math.min(S.leg.done,S.leg.miles-.5); note(title+'.'); save(); show('outcome',{title,html:`<p>${esc(text)}</p>`,acts:[{t:'Go on',go:true,fn:()=>afterDeaths(x.deaths,then||(()=>S.leg?road(true):stop()))}]}) }
 function afterDays(list,then){ const deaths=list.flatMap(o=>o.deaths); list.flatMap(o=>o.notes).forEach(n=>note(n)); save(); afterDeaths(deaths,then) }
 function afterDeaths(_,then){ // every death gets its stone, however it happened

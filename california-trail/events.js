@@ -10,6 +10,23 @@ const lose = (k,a,b) => { const n=Math.min(S[k],Math.round(rnd(a,b))); S[k]-=n; 
 const late = d => { for(let i=0;i<d;i++) day(true) };
 const check = (p,good,bad) => ({p, do:()=> roll(p) ? good() : bad()});
 
+/* The bone express: a warning on a skull, and somebody who says it is a lie. One road has trouble on it and the other is clear.
+   Usually the warning is honest. Sometimes the people who wrote it are waiting down the other road. */
+const forkWolves = () => S.oxen>1&&S.ammo>=4&&!bio('alkali','valley');
+function forkSign(kind=forkWolves()&&(S.cash<=60||roll(.5))?'wolves':'robbers', honest=roll(.62), tracks=''){
+  const W=kind==='wolves', bad=honest?'main':'left';
+  const trouble=left=>W
+    ? {go:'wolves',text:left?'The left fork runs down into a draw full of old bones, too narrow to turn a wagon. By dusk there are eyes on both sides of it.':'Three miles on you pass what is left of somebody\'s ox. By dusk the ones who ate it have found you.'}
+    : {go:'agents',text:left?'The left fork bends behind a hill, out of sight of the road. The men who wrote the sign are sitting there on their horses, pleased that you can read.':'Three miles on there is an overturned wagon with its trunks broken open. Then there are riders, coming out from behind it.'};
+  const take=way=>()=>{ const left=way==='left'; if(left&&S.leg)S.leg.done=Math.max(0,S.leg.done-5); if(way===bad)return trouble(left); mood(4);
+    return left?`Five miles longer, and nothing on it but grass. From the rise you can see ${W?'buzzards turning over':'riders sitting beside'} the main road.`:`Nothing. Three miles, then six, and not a ${W?'wolf':'rider'}. "LIES" had it right, and you underline it for the next wagon.` };
+  return { title:'The bone express', text:tracks||`The road forks at a buffalo skull with writing on it. "${W?'WOLVES 3 mi on. Lost 2 oxen.':'ROBBED 3 mi on. Armed men.'} Take left fork." And below, in another hand: "LIES."`, choices:[
+    {t:'Take the left fork',sub:'5 miles longer',do:take('left')},
+    {t:'Stay on the main road',do:take('main')},
+    ...(tracks?[]:[{t:'Walk ahead and read the ground first',sub:'Tiring',...check(has('scout')?.92:.55,()=>{tire(7);return {now:forkSign(kind,honest,W
+        ? `Fresh wolf tracks, a lot of them, and they all go down the ${bad==='left'?'left fork':'main road'}. The other way there is nothing but wagon ruts.`
+        : `Shod horses, no wagon with them, standing about for hours. The tracks go down the ${bad==='left'?'left fork':'main road'}. Nobody has waited on the other.`)}},()=>{tire(7);return {now:forkSign(kind,honest,'Too many wagons have been over it. All you learn is that a great many people stood here and argued. The skull still says left, and the other hand still says "LIES."')}})}])] } }
+
 const EVENTS = [
 /* ---- wagon and stock ---- */
 { id:'axle', w:9, on:wagoned, make(){ return { title:'A crack like a pistol shot', text:'The rear axle has split along the grain and the wagon sits down in the road like a tired dog.', choices:[
@@ -79,9 +96,7 @@ const EVENTS = [
   {t:'Stop and help',sub:'Costs a day',do(){late(1);mood(has('medic')||has('nurse')?16:9);S.food+=25;return has('medic')||has('nurse')?'A girl, loud and furious. They name her after the one who caught her and press 25 lb of flour on you.':'It is a long night and mostly you boil water. A boy. They give you 25 lb of flour and cannot stop smiling.'}},
   {t:'Send medicine across',need:S.meds>0,do(){S.meds--;mood(4);return 'You hear it squall at dawn, a mile behind you.'}},
   {t:'Drive on',do(){mood(-9);return 'No one says anything. That is how you know.'}}]}}},
-{ id:'mail', w:5, on:()=>S.day>12, make(){return { title:'The bone express', text:'Messages are penciled on a buffalo skull by the road. "Water bad 3 mi. Take left fork." And below, in another hand: "LIES."', choices:[
-  {t:'Take the left fork',...check(has('scout')?.8:.52,()=>{if(S.leg)S.leg.done=Math.min(S.leg.miles-1,S.leg.done+14);return 'Good water, good shade, and fourteen miles saved. You add your own note.'},()=>{late(1);return 'It ends in a gully. Backing a wagon out of a gully takes all day.'})},
-  {t:'Stay on the main road',do(){const v=who();hurt(v,6,'bad water');return `The water is bad. ${spare(v)} is the one who has to check.`}}]}}},
+{ id:'mail', w:6, on:()=>S.day>12&&wagoned()&&!bio('snow')&&(forkWolves()||S.cash>60), make(){return forkSign()} },
 { id:'grave', w:5, on:()=>S.day>8, make(){return { title:'A small grave', text:'A headboard cut from a wagon side. The name is short and so are the dates. Wolves have been digging at it.', choices:[
   {t:'Stop and cover it with stones',do(){tire(6);mood(5);return 'It takes an hour. Everyone carries. Afterward they walk closer together.'}},
   {t:'Take off your hats and go by',do(){mood(-3);return 'You count graves for a while after that, and then make yourself stop.'}}]}}},

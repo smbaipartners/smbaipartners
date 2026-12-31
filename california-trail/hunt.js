@@ -20,7 +20,7 @@ const Rifle = {
       wolves:o.mode==='wolves',ended:false,broke:false,mauled:false,relTime:o.mode==='hunt'?(6.2-sk*.3)*(sharps?.5:1):o.mode==='wolves'?2.2-sk*.07:1.6, vel:sharps?640:530, wind:o.mode==='match'?{x:rnd(-7,7),z:rnd(-2,2)}:o.mode==='wolves'?{x:rnd(-4,4),z:0}:{x:rnd(-10,10),z:rnd(-6,6)}});
     this.zero=80; this.walk=0; this.across=0; this.land0=Math.random()*6; this.kd=.5*10.7/(this.vel**2);
     const B=BIOMES[o.biome]; this.B=B; this.tufts=[]; for(let i=0;i<(B.flora==='bones'||B.flora==='snowpine'?200:760);i++)this.tufts.push({X:rnd(-90,90),d:12+Math.pow(Math.random(),1.4)*260,h:rnd(.25,.7),k:Math.random(),s:Math.random()}); this.trees=[]; if(['pine','snowpine','poppy','cactus','grass'].includes(B.flora))for(let i=0;i<(B.flora==='pine'||B.flora==='snowpine'?44:o.biome==='plains'?2:9);i++){ const d=i%5===2?rnd(60,115):rnd(120,300); this.trees.push({X:rnd(-.75,.75)*d,d,h:rnd(6,13),k:Math.random()}) }
-    if(o.mode==='match')this.boards=[50,75,100,125,150].map((d,i)=>({d,X:(i-2)*d*.045,hit:null}));
+    this.boards=null; if(o.mode==='match')this.boards=[50,75,100,125,150].map((d,i)=>({d,X:(i-2)*d*.045,hit:null}));
     else this.spawn();
     this.size(); this.ro?.disconnect(); this.ro=new ResizeObserver(()=>this.size()); this.ro.observe(el); this.bind(el); for(const k of this.wolves??o.mode==='wolves'?[this.wide(),.9]:[1,1.45])Land.get(o.biome,this.f*k); this.last=performance.now(); this.loop(this.last);
     this.say(o.mode==='hunt'?`${SPECIES[o.species].name} ahead. Get close, get steady, take your time.`:o.mode==='wolves'?o.cold?'The rifles are empty. Load, quickly.':'Here they come. Drop three and the rest will run.':'Five boards, fifty to a hundred and fifty yards. One ball each.',4);
