@@ -3,12 +3,12 @@
   "redirects": [
     {
       "source": "/blog%20posts/3x-roi-construction-automation",
-      "destination": "/blog%20posts/How%20to%20Spot%20Real%20ROI%20From%20AI%3A%20A%206-Week%20Playbook%20for%20Small%20Businesses.html",
+      "destination": "/blog%20posts/takeoff-to-proposal-pipeline.html",
       "permanent": true
     },
     {
       "source": "/blog%20posts/3x-roi-construction-automation.html",
-      "destination": "/blog%20posts/How%20to%20Spot%20Real%20ROI%20From%20AI%3A%20A%206-Week%20Playbook%20for%20Small%20Businesses.html",
+      "destination": "/blog%20posts/takeoff-to-proposal-pipeline.html",
       "permanent": true
     },
     {
@@ -19,16 +19,6 @@
     {
       "source": "/blog%20posts/The%202025%20SMB%20AI%20Tax%20Credit%20Opportunity.html",
       "destination": "/blog%20posts/How%20to%20Spot%20Real%20ROI%20From%20AI%3A%20A%206-Week%20Playbook%20for%20Small%20Businesses.html",
-      "permanent": true
-    },
-    {
-      "source": "/blog%20posts/takeoff-to-proposal-pipeline",
-      "destination": "/blog%20posts/Stop%20Chasing%20Leads%20After%20Work.html",
-      "permanent": true
-    },
-    {
-      "source": "/blog%20posts/takeoff-to-proposal-pipeline.html",
-      "destination": "/blog%20posts/Stop%20Chasing%20Leads%20After%20Work.html",
       "permanent": true
     }
   ],
