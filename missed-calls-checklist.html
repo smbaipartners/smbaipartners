@@ -21,8 +21,6 @@
     <meta property="og:image" content="https://www.smbaipartners.com/logo.png">
     <!-- Structured data: Article -->
     <!-- Structured data: FAQ -->
-    <!-- Tailwind CSS, Google Fonts, and Custom Styles -->
-    <script src="vendor/tailwind-3.4.17.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
@@ -55,6 +53,7 @@
         .skip-link:focus { left: 0; }
         a:focus-visible, button:focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; }
     </style>
+    <link rel="stylesheet" href="css/site.css">
 </head>
 <body class="flex flex-col min-h-screen">
     <a href="#main" class="skip-link">Skip to main content</a>
@@ -62,7 +61,7 @@
     <!-- Header -->
     <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
         <div class="container mx-auto px-6 py-4 flex justify-between items-center">
-            <a href="index.html"><img src="logo.png" alt="SMB AI Partners Logo" class="h-20 w-auto"></a>
+            <a href="index.html"><img src="logo-small.jpg" width="240" height="240" alt="SMB AI Partners Logo" class="h-20 w-auto"></a>
             <nav aria-label="Main" class="hidden md:flex items-center space-x-8">
                 <a href="index.html#services" class="text-gray-600 hover:text-primary-blue">Services</a>
                 <a href="blog.html" class="text-primary-blue font-bold">Blog</a>

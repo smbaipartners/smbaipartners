@@ -11,8 +11,6 @@
     <meta name="description" content="Listen to your documents with our free PDF to speech reader. Uses natural-sounding Gemini voices to read your PDFs aloud. Perfect for studying, multitasking, or accessibility.">
     <meta name="keywords" content="PDF reader, text-to-speech, read PDF aloud, PDF to speech, listen to PDF, Gemini voice reader, natural text to speech, document reader, accessibility tool, study tool, audio PDF">
 
-    <!-- Tailwind CSS -->
-    <script src="vendor/tailwind-3.4.17.js"></script>
     <!-- PDF.js library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -67,6 +65,7 @@
         .skip-link:focus { left: 0; }
         a:focus-visible, button:focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; }
     </style>
+    <link rel="stylesheet" href="css/site.css">
 </head>
 <body class="flex flex-col min-h-screen">
     <a href="#main" class="skip-link">Skip to main content</a>
@@ -76,7 +75,7 @@
         <div class="container mx-auto px-6 py-4">
             <div class="flex justify-between items-center">
                 <a href="index.html" class="flex items-center space-x-3">
-                    <img src="logo.png" alt="SMB AI Partners Logo" class="h-20 w-auto">
+                    <img src="logo-small.jpg" width="240" height="240" alt="SMB AI Partners Logo" class="h-20 w-auto">
                 </a>
                 <nav aria-label="Main" class="hidden md:flex items-center space-x-8">
                     <a href="index.html#solutions" class="text-gray-600 hover:text-primary-blue">Solutions</a>
