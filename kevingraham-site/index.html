@@ -817,7 +817,7 @@ html{scroll-behavior:smooth;scroll-padding-top:88px;}
 
   /* ---- sticky header shadow + active nav link ---- */
   var bar = d.querySelector('.topbar');
-  var links = Array.prototype.slice.call(d.querySelectorAll('.topbar nav a'));
+  var links = Array.prototype.slice.call(d.querySelectorAll('.topbar nav a[href^="#"]'));
   var pairs = [];
   links.forEach(function(a){
     var t = d.querySelector(a.getAttribute('href'));
