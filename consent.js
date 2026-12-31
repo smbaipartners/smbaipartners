@@ -54,7 +54,7 @@
     banner.setAttribute('aria-label', 'Cookie choices');
     banner.style.cssText =
       'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#1f2937;color:#fff;' +
-      'padding:16px;box-shadow:0 -2px 10px rgba(0,0,0,.25);font-family:Lato,system-ui,sans-serif';
+      'padding:16px;box-shadow:0 -2px 10px rgba(0,0,0,.25);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif';
     banner.innerHTML =
       '<div style="max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;' +
       'align-items:center;justify-content:space-between">' +
